@@ -38,7 +38,7 @@ async function observe(page,ticket){
  const input=tickets.get(ticket);if(!input)throw Error('native-layer-fresh-preparation-required');
  const {bytes,...args}=input;
  const result=await page.evaluate(async args=>{
-  const api=DoLBeautyManager,before=await api.fingerprint(),protocol=await DBMApplicationPolicy.observe({Renderer,CanvasModel});
+  const api=DoLBeautyAdapter,before=await api.fingerprint(),protocol=await DBMApplicationPolicy.observe({Renderer,CanvasModel});
   if(protocol.hash!==args.protocolHash)throw Error('native-layer-host-protocol-mismatch');
   const model=CanvasModel.create(args.model),options=Object.assign(model.defaultOptions(),args.options),layers=model.compile(options),matches=layers.filter(l=>l.name===args.layer);
   if(matches.length!==1)throw Error('native-layer-compiled-layer-not-unique');const layer=matches[0];

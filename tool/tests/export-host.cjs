@@ -1,14 +1,14 @@
 'use strict';
 const assert=require('assert/strict'),crypto=require('crypto'),Zip=require('../vendor/jszip/jszip.min.js'),E=require('../src/engine.js'),X=require('../tools/export-host.cjs');
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex'),codec=E.pngCodec(require('../vendor/pngjs/browser.js').PNG);
-async function fixture(paths=['img/body/base-head.png']){const zip=new Zip(),data=new Uint8Array(512*256*4).fill(72),image=codec.encode({width:512,height:256,data});zip.file('boot.json',JSON.stringify({name:'DoLBeautyExport-123456abcdef',imgFileList:paths}));for(const p of paths)zip.file(p,image);return {zip,data};}
+async function fixture(paths=['img/body/base-head.png']){const zip=new Zip(),data=new Uint8Array(512*256*4).fill(72),image=codec.encode({width:512,height:256,data});zip.file('boot.json',JSON.stringify({name:'DoLBeautyAdapterExport-123456abcdef',imgFileList:paths}));for(const p of paths)zip.file(p,image);return {zip,data};}
 const packed=z=>z.generateAsync({type:'uint8array'}),cases=[];async function test(name,fn){await fn();cases.push(name);}
 const R=require('../src/result-export.js'),hostSource='function create(owner,type){return {owner,type};}';
 async function fullFixture({broken=false}={}){
  const f=await fixture(Array.from({length:10},(_,i)=>'img/'+i+'.png')),paths=Array.from({length:10},(_,i)=>'img/'+i+'.png');
  if(broken)f.zip.file('img/9.png',new Uint8Array([1,2]));f.zip.file('img/artwork.pdn','original attachment');
  const assets=[];for(const p of [...paths,'img/artwork.pdn'])assets.push({path:p,hash:hash(await f.zip.file(p).async('uint8array'))});
- const outputHash=hash(JSON.stringify(assets.map(a=>[a.path,a.hash]).sort())),name='DoLBeautyExport-'+outputHash.slice(0,12),scripts=R.scripts(name,hostSource);
+ const outputHash=hash(JSON.stringify(assets.map(a=>[a.path,a.hash]).sort())),name='DoLBeautyAdapterExport-'+outputHash.slice(0,12),scripts=R.scripts(name,hostSource);
  f.zip.file('boot.json',JSON.stringify({name,version:'1.0.0',styleFileList:[],scriptFileList_inject_early:['export-bootstrap.js'],scriptFileList:['export-runtime.js'],tweeFileList:[],imgFileList:paths,additionFile:['beauty-report.json','img/artwork.pdn'],addonPlugin:[],dependenceInfo:[{modName:'ModLoader',version:'>=2.100.0'}]}));
  f.zip.file('export-bootstrap.js',scripts.bootstrap);f.zip.file('export-runtime.js',scripts.runtime);f.zip.file('beauty-report.json',JSON.stringify({schema:1,assets,outputHash}));return f;
 }

@@ -3,10 +3,10 @@
 'use strict';
 const abort=signal=>{if(signal?.aborted)throw new DOMException('取消','AbortError');};
 function scripts(name,hostSource){
- if(!/^DoLBeautyExport-[0-9a-f]{12}$/.test(name)||typeof hostSource!=='string'||!hostSource)throw Error('invalid-export-wrapper-input');
+ if(!/^DoLBeautyAdapterExport-[0-9a-f]{12}$/.test(name)||typeof hostSource!=='string'||!hostSource)throw Error('invalid-export-wrapper-input');
  return {
   bootstrap:`(()=>{const name=${JSON.stringify(name)};modUtils.getAddonPluginManager().registerAddonPlugin(name,'ExportBootstrap',{afterInjectEarlyLoad:async()=>{if(window.modImgLoaderHooker){const m=modUtils.getMod(name);m.bootJson.addonPlugin.push({modName:'ImageLoaderHook',addonName:'ImageLoaderAddon',modVersion:'^2.22.0'});}}});})();`,
-  runtime:`(()=>{const name=${JSON.stringify(name)};function run(){if(!window.Renderer||!document.body){setTimeout(run,50);return;}if(window.modImgLoaderHooker)return;const host=(${hostSource})(name,name+'/export');const mod=modUtils.getMod(name);for(const img of mod.imgs)host.own.imgListRef.set(img.path,{...img,realPath:img.path});host.state.typeOrderUsed.unshift(host.own);host.publish();window.DoLBeautyExport={name,backend:host.kind};}run();})();`
+  runtime:`(()=>{const name=${JSON.stringify(name)};function run(){if(!window.Renderer||!document.body){setTimeout(run,50);return;}if(window.modImgLoaderHooker)return;const host=(${hostSource})(name,name+'/export');const mod=modUtils.getMod(name);for(const img of mod.imgs)host.own.imgListRef.set(img.path,{...img,realPath:img.path});host.state.typeOrderUsed.unshift(host.own);host.publish();window.DoLBeautyAdapterExport={name,backend:host.kind};}run();})();`
  };
 }
 const canonical=value=>JSON.stringify(value===null||typeof value!=='object'?value:Array.isArray(value)?value.map(v=>JSON.parse(canonical(v))):Object.fromEntries(Object.keys(value).sort().map(k=>[k,JSON.parse(canonical(value[k]))])));
@@ -15,7 +15,7 @@ async function inspectZipmod(bytes,{Zip,hostSource,maxAssetBytes=32*1024*1024,ma
  try{
   const zip=await Zip.loadAsync(bytes),read=async(name,limit)=>{const f=zip.file(name);if(!f||f._data?.uncompressedSize>limit)throw Error('wrapper-file-missing-or-large');const b=await f.async('uint8array');if(b.length>limit)throw Error('wrapper-file-large');return new TextDecoder('utf-8',{fatal:true}).decode(b);};
   const boot=JSON.parse(await read('boot.json',1024*1024)),paths=boot.imgFileList;
-  if(!/^DoLBeautyExport-[0-9a-f]{12}$/.test(boot.name)||!Array.isArray(paths)||new Set(paths).size!==paths.length)throw Error('not-known-img-export');
+  if(!/^DoLBeautyAdapterExport-[0-9a-f]{12}$/.test(boot.name)||!Array.isArray(paths)||new Set(paths).size!==paths.length)throw Error('not-known-img-export');
   for(const p of paths){E.path(p);if(!p.startsWith('img/'))throw Error('export-path-outside-img');}
   const additions=boot.additionFile;
   if(!Array.isArray(additions)||additions[0]!=='beauty-report.json'||new Set(additions).size!==additions.length)throw Error('export-additions-invalid');
@@ -30,7 +30,7 @@ async function inspectZipmod(bytes,{Zip,hostSource,maxAssetBytes=32*1024*1024,ma
   const report=JSON.parse(await read('beauty-report.json',16*1024*1024));if(report.schema!==1||!Array.isArray(report.assets)||report.assets.length!==allPaths.length)throw Error('export-manifest-invalid');
   const declared=new Map(report.assets.map(a=>[a.path,a.hash]));if(declared.size!==allPaths.length)throw Error('export-manifest-duplicate');
   const actual=[];let total=0;for(const p of allPaths){const f=zip.file(p);if(!f||f._data?.uncompressedSize>maxAssetBytes)throw Error('export-asset-limit');const b=await f.async('uint8array');total+=b.length;if(b.length>maxAssetBytes||total>maxTotalBytes)throw Error('export-byte-limit');const hash=await E.hash(b);if(declared.get(p)!==hash)throw Error('export-asset-mismatch');actual.push([p,hash]);}
-  const outputHash=await E.hash(JSON.stringify(actual.sort()));if(outputHash!==report.outputHash||boot.name!=='DoLBeautyExport-'+outputHash.slice(0,12))throw Error('export-combination-mismatch');
+  const outputHash=await E.hash(JSON.stringify(actual.sort()));if(outputHash!==report.outputHash||boot.name!=='DoLBeautyAdapterExport-'+outputHash.slice(0,12))throw Error('export-combination-mismatch');
   return {status:'recognized-image-wrapper',name:boot.name,outputHash,wrapperPaths:['export-bootstrap.js','export-runtime.js'],scope:'exact current loader wrappers; image bytes still require ordinary version/repair admission'};
  }catch(error){return {status:'unrecognized',reason:String(error)};}
 }
@@ -38,9 +38,9 @@ async function img({assets,dirs=[],outputHash,report},{directoryHandle,Zip,worke
  const entries=[],seen=new Set();for(const a of assets){E.path(a.path);if(!a.path.startsWith('img/')||seen.has(a.path))throw Error('invalid-img-export-entry');seen.add(a.path);entries.push([a.path,new Uint8Array(a.bytes)]);}
  for(const dir of dirs){E.path(dir);if(dir!=='img'&&!dir.startsWith('img/'))throw Error('invalid-img-export-directory');}
  entries.push(['beauty-report.json',new TextEncoder().encode(JSON.stringify(report,null,2))]);abort(signal);await guard();
- if(!directoryHandle){const bytes=await A.generate([...dirs.map(d=>[d+'/',new Uint8Array()]),...entries],{Zip,workerSource,signal,onProgress});await guard();abort(signal);return {status:'exported',format:'img',delivery:'zip-containing-img-directory',name:'DoLBeauty-img-'+outputHash.slice(0,12)+'.zip',mime:'application/zip',bytes,files:assets.length};}
+ if(!directoryHandle){const bytes=await A.generate([...dirs.map(d=>[d+'/',new Uint8Array()]),...entries],{Zip,workerSource,signal,onProgress});await guard();abort(signal);return {status:'exported',format:'img',delivery:'zip-containing-img-directory',name:'DoLBeautyAdapter-img-'+outputHash.slice(0,12)+'.zip',mime:'application/zip',bytes,files:assets.length};}
  if(directoryHandle.kind!=='directory')throw Error('directory-handle-required');
- const name='DoLBeauty-img-'+outputHash.slice(0,12)+'-'+crypto.randomUUID().slice(0,8),written=[];let created=false;
+ const name='DoLBeautyAdapter-img-'+outputHash.slice(0,12)+'-'+crypto.randomUUID().slice(0,8),written=[];let created=false;
  try{
   try{await directoryHandle.getDirectoryHandle(name);throw Error('export-directory-already-exists');}catch(e){if(e.name!=='NotFoundError')throw e;}
   abort(signal);await guard();const root=await directoryHandle.getDirectoryHandle(name,{create:true});created=true;

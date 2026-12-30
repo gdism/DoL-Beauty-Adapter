@@ -1,15 +1,15 @@
 /* DoL Beauty Manager: runtime prototype. Support is defined by tested profiles. */
 (() => {
 'use strict';
-if (window.DoLBeautyManager) return;
-const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.2.2';
-const api=window.DoLBeautyManager={version:VERSION,status:'starting',events:[],openCount:0};
+if (window.DoLBeautyAdapter) return;
+const OWNER='DoLBeautyAdapter', TYPE='DoLBeautyAdapter/managed', VERSION='0.2.3';
+const api=window.DoLBeautyAdapter={version:VERSION,status:'starting',events:[],openCount:0};
 const record=(event,data={})=>api.events.push({time:new Date().toISOString(),event,...data});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const safePath=p=>{if(typeof p!=='string'||!p||p.includes('\\')||p.startsWith('/')||p.includes(':')||p.split('/').some(x=>!x||x==='.'||x==='..'))throw Error('不安全或歧义路径：'+p);return p;};
 const bytesURL=(bytes,mime='image/png')=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return 'data:'+mime+';base64,'+btoa(s);};
 const mime=b=>b[0]===71?'image/gif':b[0]===255?'image/jpeg':b[0]===82?'image/webp':b[0]===66?'image/bmp':b[0]===60?'image/svg+xml':'image/png';
-const db=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('DoLBeautyManager-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('数据库升级被其他页面阻止'));});
+const db=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('DoLBeautyAdapter-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('数据库升级被其他页面阻止'));});
 async function store(mode,value,key='committed'){const d=await db();try{return await new Promise((resolve,reject)=>{const t=d.transaction('state',mode==='get'?'readonly':'readwrite'),s=t.objectStore('state');const r=mode==='get'?s.get(key):mode==='clear'?s.delete(key):s.put(value,key);let result;r.onsuccess=()=>result=r.result;t.oncomplete=()=>resolve(result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('存储事务取消'));});}finally{d.close();}}
 let backend,bsa,own,before=null,committed=null,busy=false;
 const upstream=()=>bsa.getTypeOrder().filter(t=>t.modRef.name!==OWNER);
@@ -83,7 +83,7 @@ async function exportMod(state,{signal,onProgress,guard}={}){
  if(!state)throw Error('没有已应用结果');if(state.metadata?.incomplete||state.metadata?.issues?.length)throw Error('当前只应用了独立验证组，来源问题未解决，不能导出完整组合');if(await fingerprint()!==state.fingerprint)throw Error('上游组合已变化，请重新检查后导出');
  if(guard)await guard();
  const entries=[],zip={file:(path,bytes)=>entries.push([path,bytes])},paths=state.assets.map(x=>x.path);
- const boot={name:'DoLBeautyExport-'+state.outputHash.slice(0,12),version:'1.0.0',styleFileList:[],scriptFileList_inject_early:['export-bootstrap.js'],scriptFileList:['export-runtime.js'],tweeFileList:[],imgFileList:paths.filter(DBMDeliveryPlan.imagePath),additionFile:['beauty-report.json',...paths.filter(p=>!DBMDeliveryPlan.imagePath(p))],addonPlugin:[],dependenceInfo:[{modName:'ModLoader',version:'>=2.100.0'}]};
+ const boot={name:'DoLBeautyAdapterExport-'+state.outputHash.slice(0,12),version:'1.0.0',styleFileList:[],scriptFileList_inject_early:['export-bootstrap.js'],scriptFileList:['export-runtime.js'],tweeFileList:[],imgFileList:paths.filter(DBMDeliveryPlan.imagePath),additionFile:['beauty-report.json',...paths.filter(p=>!DBMDeliveryPlan.imagePath(p))],addonPlugin:[],dependenceInfo:[{modName:'ModLoader',version:'>=2.100.0'}]};
  const exportName=boot.name;
  const scripts=DBMResultExport.scripts(exportName,DBMHost.create.toString());zip.file('export-bootstrap.js',scripts.bootstrap);zip.file('export-runtime.js',scripts.runtime);
  zip.file('boot.json',JSON.stringify(boot,null,2));for(const a of state.assets)zip.file(a.path,a.bytes);
@@ -130,7 +130,7 @@ function workspaceResults(){return resultSelection||(resultSelection=DBMResultSe
  // Compiled policies contribute evidence; unknown compatibility remains usable.
  authorize:input=>workspaceAdmission().review(input),
  apply:(assets,metadata,options)=>api.apply(assets,metadata,options),restore:restoreWorkspacePrevious,
- exporter:async(plan,options)=>{if(plan.format==='img')return DBMResultExport.img(plan,{...options,Zip:DBMZip,workerSource:DBMConfig.zipWorkerSource});const state={assets:plan.assets,metadata:{kind:'workspace-results',selection:plan.selected,composition:plan.composition,usagePolicy:'warn-and-deliver-v1',scope:'selected result including unconverted originals; warnings retained',unprocessed:plan.report.unprocessed,items:plan.report.items,warnings:plan.report.warnings,compatibility:plan.report.compatibility,targetVersion:plan.context.targetVersion},outputHash:plan.outputHash,fingerprint:plan.context.fingerprint};return {status:'exported',format:'zipmod',delivery:'zipmod',bytes:await exportMod(state,options),name:'DoLBeautyExport-'+plan.outputHash.slice(0,12)+'.mod.zip',mime:'application/zip'};}
+ exporter:async(plan,options)=>{if(plan.format==='img')return DBMResultExport.img(plan,{...options,Zip:DBMZip,workerSource:DBMConfig.zipWorkerSource});const state={assets:plan.assets,metadata:{kind:'workspace-results',selection:plan.selected,composition:plan.composition,usagePolicy:'warn-and-deliver-v1',scope:'selected result including unconverted originals; warnings retained',unprocessed:plan.report.unprocessed,items:plan.report.items,warnings:plan.report.warnings,compatibility:plan.report.compatibility,targetVersion:plan.context.targetVersion},outputHash:plan.outputHash,fingerprint:plan.context.fingerprint};return {status:'exported',format:'zipmod',delivery:'zipmod',bytes:await exportMod(state,options),name:'DoLBeautyAdapterExport-'+plan.outputHash.slice(0,12)+'.mod.zip',mime:'application/zip'};}
 }));}
 api.workspaceListing=options=>workspaceResults().listing(options);
 api.inspectWorkspaceSelection=(ids,options)=>workspaceResults().inspect(ids,options);
@@ -138,7 +138,7 @@ api.applyWorkspaceResults=(ids,options)=>workspaceResults().applySelected(ids,op
 api.exportWorkspaceResults=(ids,options)=>workspaceResults().exportSelected(ids,options);
 api.undoWorkspaceResults=options=>workspaceResults().restorePrevious(options);
 function guarded(fn){
- return (...args)=>{try{return fn(...args);}catch(err){console.error('[DoLBeautyManager]',err);}};
+ return (...args)=>{try{return fn(...args);}catch(err){console.error('[DoLBeautyAdapter]',err);}};
 }
 const panel=guarded(()=>{api.openCount++;DBMUI.open(api);});
 let scheduled=false,observed,observer;
@@ -156,7 +156,6 @@ const mount=guarded(()=>{
   observer.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   observed=bar;
  }
- DBMUI.position?.();
  if(!parent)return;
  let keep;
  for(const e of document.querySelectorAll('[data-dol-beauty-owner="'+OWNER+'"]')){
@@ -181,7 +180,7 @@ async function init(){
   if(hook){for(const h of hook.sideHooker||[]){try{const b=h.hookName==='BeautySelectorAddonImageSideHook'?await fromBSA():DBMSources.fromURL(await h.imageGetter(path));if(b)return b;}catch{}}}else return fromBSA();
  };
  api.isManaged=()=>!!committed;
- api.storageInfo=async()=>({database:'DoLBeautyManager-v1',committedAssets:committed?.assets.length||0,committedBytes:committed?.assets.reduce((n,a)=>n+a.bytes.length,0)||0,originEstimate:await navigator.storage?.estimate?.()});
+ api.storageInfo=async()=>({database:'DoLBeautyAdapter-v1',committedAssets:committed?.assets.length||0,committedBytes:committed?.assets.reduce((n,a)=>n+a.bytes.length,0)||0,originEstimate:await navigator.storage?.estimate?.()});
  bsa.typeOrderUsed=(bsa.typeOrderUsed||[]).filter(t=>t!==own);api.status='ready';
  try{const saved=await store('get');if(saved){
   if(saved.schema!==1||saved.fingerprint!==await fingerprint()){api.status='saved-result-stale';record('restore-refused',{reason:'fingerprint-or-schema'});}
@@ -196,5 +195,5 @@ async function init(){
  record('ready');return api.inspect();
 }
 api.ready=new Promise((resolve,reject)=>{let attempts=0;const run=()=>{if(window.SugarCube?.Story&&document.querySelector('#passages')){init().then(resolve,e=>{api.status='failed';record('init-failed',{error:String(e)});reject(e);});}else if(++attempts<2400)setTimeout(run,50);else reject(Error('宿主初始化超时'));};run();});
-api.ready.catch(e=>console.error('[DoLBeautyManager]',e));
+api.ready.catch(e=>console.error('[DoLBeautyAdapter]',e));
 })();

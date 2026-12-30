@@ -15,7 +15,7 @@ def embed(data,name):
  a=json.loads(m.group(1));a.extend(base64.b64encode(d).decode() for d in data)
  out=src[:m.start(1)]+json.dumps(a,separators=(',',':'))+src[m.end(1):]
  (P/'fixtures-private/game-0.5.12.13'/name).write_text(out,encoding='utf8',newline='')
-boot=dict(name='DoLBeautyManager',version='0.2.2',styleFileList=[],scriptFileList_inject_early=['bootstrap.js'],scriptFileList=['vendor.js','config.js','engine.js','version-chain.js','version-contracts.js','delivery-plan.js','delivery-catalogs.js','workspace.js','archive.js','sources.js','rules.js','diagnostics.js','baseline.js','host-identity.js','profiles.js','host.js','workflow.js','application-policy.js','result-selection.js','result-export.js','ui-state.js','ui.js','manager.js'],tweeFileList=[],imgFileList=[],addonPlugin=[],dependenceInfo=[dict(modName='ModLoader',version='>=2.100.0')])
+boot=dict(name='DoLBeautyAdapter',version='0.2.3',styleFileList=[],scriptFileList_inject_early=['bootstrap.js'],scriptFileList=['vendor.js','config.js','engine.js','version-chain.js','version-contracts.js','delivery-plan.js','delivery-catalogs.js','workspace.js','archive.js','sources.js','rules.js','diagnostics.js','baseline.js','host-identity.js','profiles.js','host.js','workflow.js','application-policy.js','result-selection.js','result-export.js','ui-state.js','ui.js','manager.js'],tweeFileList=[],imgFileList=[],addonPlugin=[],dependenceInfo=[dict(modName='ModLoader',version='>=2.100.0')])
 vendor='(()=>{const module={exports:{}};const exports=module.exports;'+(P/'vendor/jszip/jszip.min.js').read_text(encoding='utf8')+';window.DBMZip=module.exports;})();'
 files={'boot.json':json.dumps(boot,ensure_ascii=False,indent=2),'vendor.js':vendor,'manager.js':(P/'src/manager.js').read_bytes(),'host.js':(P/'src/host.js').read_bytes(),'bootstrap.js':(P/'src/bootstrap.js').read_bytes(),'LICENSE-JSZip.txt':(P/'vendor/jszip/LICENSE.markdown').read_bytes()}
 for name in ['engine.js','version-chain.js','version-contracts.js','delivery-plan.js','delivery-catalogs.js','workspace.js','archive.js','sources.js','rules.js','diagnostics.js','baseline.js','host-identity.js','profiles.js','workflow.js','application-policy.js','result-selection.js','result-export.js','ui-state.js','ui.js']:files[name]=(P/'src'/name).read_bytes()
@@ -70,7 +70,7 @@ files['vendor.js']+='\n(()=>{const module={exports:{}};const exports=module.expo
 files['LICENSE-pngjs.txt']=(P/'vendor/pngjs/LICENSE').read_bytes()
 files['vendor.js']+='\n(()=>{const module={exports:{}};const exports=module.exports;'+(P/'vendor/json5/index.min.js').read_text(encoding='utf8')+';window.DBMJSON5=module.exports;})();'
 files['LICENSE-JSON5.txt']=(P/'vendor/json5/LICENSE.md').read_bytes()
-name='DoLBeautyManager.mod.zip'
+name=f"DoLBeautyAdapter-{boot['version']}.mod.zip"
 for script in boot['scriptFileList_inject_early']+boot['scriptFileList']:
  data=files[script]
  subprocess.run(['node','--check','-'],input=data if isinstance(data,bytes) else data.encode('utf8'),check=True)
@@ -80,6 +80,10 @@ target.write_bytes(b)
 actual=target.read_bytes()
 if hashlib.sha256(actual).digest()!=hashlib.sha256(b).digest():raise ValueError('package digest mismatch')
 with zipfile.ZipFile(io.BytesIO(actual)) as package:
+ for script in boot['scriptFileList_inject_early']+boot['scriptFileList']:
+  data=files[script]
+  if hashlib.sha256(package.read(script)).digest()!=hashlib.sha256(data if isinstance(data,bytes) else data.encode('utf8')).digest():
+   raise ValueError('script digest mismatch: '+script)
  if package.testzip() or sorted(package.namelist())!=sorted(files) or json.loads(package.read('boot.json'))!=boot:
   raise ValueError('invalid package or boot manifest')
 if args.fixture:

@@ -13,7 +13,7 @@ function prepare(input={}){
 async function observe(page,ticket){
  const input=tickets.get(ticket);if(!input)throw Error('single-mask-fresh-preparation-required');const {bytes,mask,...args}=input;
  const result=await page.evaluate(async args=>{
-  const api=DoLBeautyManager,before=await api.fingerprint(),protocol=await DBMApplicationPolicy.observe({Renderer,CanvasModel});if(protocol.hash!==args.protocolHash)throw Error('single-mask-host-protocol');
+  const api=DoLBeautyAdapter,before=await api.fingerprint(),protocol=await DBMApplicationPolicy.observe({Renderer,CanvasModel});if(protocol.hash!==args.protocolHash)throw Error('single-mask-host-protocol');
   const model=CanvasModel.create(args.model),options=Object.assign(model.defaultOptions(),args.options),layers=model.compile(options),matches=layers.filter(l=>l.name===args.layer);if(matches.length!==1)throw Error('single-mask-layer-not-unique');const layer=matches[0];if(layer.src!==args.path||layer.show===false)throw Error('single-mask-image-path-or-visibility');
   if(layer.masksrc!==args.mask.path&&!(Array.isArray(layer.masksrc)&&layer.masksrc.length===1&&layer.masksrc[0]===args.mask.path))throw Error('single-mask-compiled-path-or-shape');
   if(args.frames)layer.frames=args.frames;

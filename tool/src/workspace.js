@@ -31,7 +31,7 @@ function validateState(s){
  return s;
 }
 /** Adapter contract: read/getBlob return detached values; commit uses one CAS transaction. */
-function indexedDBStore({indexedDB=globalThis.indexedDB,name='DoLBeautyWorkspace-v1'}={}){
+function indexedDBStore({indexedDB=globalThis.indexedDB,name='DoLBeautyAdapterWorkspace-v1'}={}){
  if(!indexedDB)throw Error('indexeddb-unavailable');text(name,'database-name');
  function run(mode,action,{signal}={}){return new Promise((resolve,reject)=>{
   try{abort(signal);}catch(e){reject(e);return;}

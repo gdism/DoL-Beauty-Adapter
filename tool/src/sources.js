@@ -26,7 +26,7 @@ function nonImage(boot={}){
 function scripted(dependencies=[]){
  return dependencies.some(d=>/^scriptFileList/.test(d.field)||['tweeFileList','replacePatchList'].includes(d.field));
 }
-async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyManager',completeImg=false,hierarchy=false}={}){
+async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyAdapter',completeImg=false,hierarchy=false}={}){
  const sources=[],types=bsa?.getTypeOrder?.()||backendState?.getTypeOrder?.()||[],used=bsa?.typeOrderUsed||backendState?.typeOrderUsed||[];
  for(const name of modUtils.getModListNameNoAlias()){
   if(name===managedOwner)continue;const mod=modUtils.getMod(name),boot=mod?.bootJson||{};let zip,zipError,from;

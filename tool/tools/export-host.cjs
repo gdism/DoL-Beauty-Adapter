@@ -5,7 +5,7 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 async function inspect(bytes,{expectedSHA256,maxControls=8,controlPaths,hostSource}={}){
  if(!/^[0-9a-f]{64}$/.test(expectedSHA256)||hash(bytes)!==expectedSHA256)throw Error('export-archive-mismatch');
  const zip=await Zip.loadAsync(bytes),boot=JSON.parse(await zip.file('boot.json')?.async('string'));
- if(!/^DoLBeautyExport-[0-9a-f]{12}$/.test(boot.name)||!Array.isArray(boot.imgFileList)||!boot.imgFileList.length||(!controlPaths&&boot.imgFileList.length>maxControls)||new Set(boot.imgFileList).size!==boot.imgFileList.length)throw Error('export-control-scope');
+ if(!/^DoLBeautyAdapterExport-[0-9a-f]{12}$/.test(boot.name)||!Array.isArray(boot.imgFileList)||!boot.imgFileList.length||(!controlPaths&&boot.imgFileList.length>maxControls)||new Set(boot.imgFileList).size!==boot.imgFileList.length)throw Error('export-control-scope');
  let paths=boot.imgFileList,manifest;
  if(controlPaths!==undefined){
   if(!Number.isSafeInteger(maxControls)||maxControls<1||maxControls>32||!Array.isArray(controlPaths)||!controlPaths.length||controlPaths.length>maxControls||new Set(controlPaths).size!==controlPaths.length||controlPaths.some(p=>!paths.includes(p)))throw Error('export-control-selection');
@@ -29,8 +29,8 @@ async function verify({archive,archiveSha256,htmlSha256,exportFile,exportSHA256,
   const {chromium}=require(path.resolve(playwright)),profile=path.join(output,'b');fs.mkdirSync(profile);browser=await chromium.launchPersistentContext(profile,{channel,headless:true,serviceWorkers:'block',env:{...process.env,TMP:profile,TEMP:profile}});
   await browser.route('**/*',r=>{const url=new URL(r.request().url());return url.origin===origin?r.continue():r.abort();});const page=await browser.newPage();page.on('pageerror',e=>receipt.pageErrors.push(String(e)));page.on('console',e=>{if(receipt.consoleMessages.length<200&&['error','warning'].includes(e.type()))receipt.consoleMessages.push({type:e.type(),text:e.text().slice(0,2000)});});
   await page.goto(origin+'/'+encodeURI(original.name),{timeout:120000});await page.waitForFunction(()=>window.SugarCube?.State?.passage&&window.Renderer?.CanvasModels?.main,{},{timeout:120000});
-  const absent=await page.evaluate(()=>({manager:typeof window.DoLBeautyManager,workspace:typeof window.DBMWorkspace,bridge:typeof window.DBMResultSelection,hostAdapter:typeof window.DBMHost,mods:modUtils.getModListNameNoAlias()}));
-  for(const name of ['manager','workspace','bridge','hostAdapter'])assert.equal(absent[name],'undefined',name+' must be absent');assert(!absent.mods.includes('DoLBeautyManager'));assert(absent.mods.includes(expected.name));receipt.absence=absent;
+  const absent=await page.evaluate(()=>({manager:typeof window.DoLBeautyAdapter,workspace:typeof window.DBMWorkspace,bridge:typeof window.DBMResultSelection,hostAdapter:typeof window.DBMHost,mods:modUtils.getModListNameNoAlias()}));
+  for(const name of ['manager','workspace','bridge','hostAdapter'])assert.equal(absent[name],'undefined',name+' must be absent');assert(!absent.mods.includes('DoLBeautyAdapter'));assert(absent.mods.includes(expected.name));receipt.absence=absent;
   const exported=await Zip.loadAsync(bytes);
   for(const control of expected.controls){
    // Canvas premultiplication can discard hidden RGB and round partial alpha.

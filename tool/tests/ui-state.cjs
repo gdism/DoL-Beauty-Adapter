@@ -37,4 +37,54 @@ assert.match(stages.parts[2],/0.5.12.13：1 个文件/);
 assert.match(stages.parts[3],/未收录：2 个文件/);
 assert.deepEqual(old,unchanged);count++;
 assert.match(P.versionLabel({revision:{manifest:['a.png','b.png']}}).text,/约 0.5.8.10/);count++;
+// Minimal DOM for the panel's mount contract. Real layout is checked by panel-host.
+{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const ui=fs.readFileSync(require.resolve('../src/ui.js'),'utf8');
+ assert.doesNotMatch(ui,/dbm-slide|dbm-shell|clip-path|@keyframes|transition\s*:/);
+ assert.match(ui,/animation:none!important/);
+ class Element{
+  constructor(tag,id){
+   this.tag=tag;this.id=id;this.children=[];this.dataset={};this.style={};
+   this.classList=new Set();this.classList.remove=this.classList.delete;this.classList.contains=this.classList.has;
+   this.classList.toggle=(k,on)=>on?this.classList.add(k):this.classList.delete(k);
+  }
+  setAttribute(k,v){
+   if(k==='class')v.split(' ').forEach(c=>this.classList.add(c));
+   else if(k==='data-operation')this.dataset.operation=v;
+   else this[k]=v;
+  }
+  addEventListener(){}
+  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(x=>x!==this);this.parentElement=null;}
+  append(...items){for(const el of items)if(el instanceof Element){el.remove();this.children.push(el);el.parentElement=this;}}
+  replaceChildren(...items){this.children=[];this.append(...items);}
+  all(){return this.children.flatMap(e=>[e,...e.all()]);}
+  contains(el){return this.all().includes(el);}
+  querySelector(k){return this.all().find(e=>e.tag===k||'#'+e.id===k);}
+  querySelectorAll(k){assert.equal(k,'[data-operation]');return this.all().filter(e=>e.dataset.operation);}
+ }
+ const body=new Element('body'),head=new Element('head'),make=id=>new Element('div',id);
+ const box=make('customOverlayContainer'),overlay=make('customOverlay'),title=make('customOverlayTitle'),content=make('customOverlayContent');
+ body.append(box);box.append(overlay);overlay.append(title,content);
+ box.classList.add('hidden');overlay.classList.add('hidden');
+ const document={body,head,createElement:t=>new Element(t),getElementById:k=>body.querySelector('#'+k)};
+ const window={DBMPanelState:P,addEventListener(){},T:{}};
+ vm.runInNewContext(ui,{document,window,console,clearTimeout,MutationObserver:class{observe(){}disconnect(){}}});
+ const api={},state=window.DBMUI.state(api);
+ state.controller={}; // Only mount the widgets. No disk or game APIs in this test.
+ window.DBMUI.open(api);
+ assert.equal(overlay.dataset.overlay,'dol-beauty-adapter');
+ assert.equal(title.children[0].id,'overlayTabs');assert(title.children[1].classList.has('customOverlayClose'));
+ assert(title.children[0].children[0].classList.has('tab-selected'));
+ assert(content.contains(state.panel)&&body.children.some(e=>e.id==='dbm-tip'));
+ const middle=state.repair.parentElement;
+ assert.deepEqual(middle.children.slice(1).map(e=>e===state.priorityBox?'priority':e===state.export.parentElement?state.export.textContent:e.textContent),
+  ['手动扫描已加载模组','适配左侧已勾选项','应用右侧已勾选项','撤回本次应用','priority','将已勾选项导出为','取消当前操作']);
+ assert(!state.left.section.all().some(e=>e.type==='file'||e.dataset.operation==='scan'));
+ assert.equal(state.left.section.parentElement.children[1].all().filter(e=>e.type==='file').length,2);
+ window.DBMUI.open(api);assert(overlay.classList.has('hidden'));assert(!content.contains(state.panel));count++;
+}
+assert.deepEqual(P.tipPosition(32,50,120,70,800,600),{left:46,top:64});
+assert.deepEqual(P.tipPosition(790,595,120,70,800,600),{left:656,top:511});
+assert.deepEqual(P.tipPosition(40,35,120,70,136,86),{left:8,top:8});count++;
 console.log('PASS '+count+' panel hierarchy, multi-selection and evidence-bounded version label groups');

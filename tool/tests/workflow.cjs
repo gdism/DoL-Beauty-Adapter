@@ -37,7 +37,7 @@ const cases=[];async function test(name,fn){await fn();cases.push(name);}
   const legacy=await S.importZip(bytes,{Zip});assert.equal(legacy.filter(s=>s.type).length,2);
  });
  await test('live inventory captures all img bytes, real parent relations and excludes manager output',async()=>{
-  const z=new Zip();z.file(old,image(44));z.file('img/misc/info.json','{}');const boot={imgFileList:[old]},context={modUtils:{getModListNameNoAlias:()=>['Artist','DoLBeautyManager'],getMod:()=>({bootJson:boot}),getModZip:()=>({zip:z})}};
+  const z=new Zip();z.file(old,image(44));z.file('img/misc/info.json','{}');const boot={imgFileList:[old]},context={modUtils:{getModListNameNoAlias:()=>['Artist','DoLBeautyAdapter'],getMod:()=>({bootJson:boot}),getModZip:()=>({zip:z})}};
   const {workspace,flow}=setup({getFingerprint:async()=>'live-host',getHostContext:()=>context}),r=await flow.captureLoaded();assert.equal(r.status,'captured');assert.equal(r.captured.length,1);const source=await workspace.readSource(r.captured[0].sourceId);assert.equal(source.revision.fingerprint,'live-host');assert.ok(source.tree.files.has('img/misc/info.json'));assert.equal(source.revision.metadata.modName,'Artist');
  });
  await test('bad reads block the entire source, while independent good sources have explicit receipts',async()=>{

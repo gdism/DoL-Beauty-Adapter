@@ -104,7 +104,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
    abort(options.signal);
    if(![...source.assets.keys()].some(path=>/^img\/.+\.(png|gif|jpe?g|webp)$/i.test(path)))continue;
    if(S.scripted(source.nonImageDependencies)){
-    if(/^DoLBeautyExport-/.test(source.modName)&&recognizeImageExport){
+    if(/^DoLBeautyAdapterExport-/.test(source.modName)&&recognizeImageExport){
      try{
       const zip=context.modUtils.getModZip(source.modName).zip;
       const proof=await recognizeImageExport(await zip.generateAsync({type:'uint8array'}));

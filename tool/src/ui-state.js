@@ -95,5 +95,10 @@ function moveResult(order,id,delta){
 function canSubmit(results,intent='apply'){
  return Array.isArray(results)&&results.length>0&&results.every(r=>!r.stale)&&results.some(r=>(intent==='export'?r.exportAdmission:r.admission)?.status==='allowed');
 }
-return {forest,sourceRecords,versionLabel,resultRecords,orderResults,moveResult,canSubmit};
+function tipPosition(x,y,w,h,width,height){
+ const fit=(v,size,limit)=>Math.max(8,Math.min(limit-size-8,
+  v+14+size<=limit-8?v+14:v-size-14));
+ return {left:fit(x,w,width),top:fit(y,h,height)};
+}
+return {tipPosition,forest,sourceRecords,versionLabel,resultRecords,orderResults,moveResult,canSubmit};
 });

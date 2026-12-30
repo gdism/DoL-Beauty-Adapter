@@ -50,7 +50,7 @@ async function withHost({archive,archiveSha256,htmlSha256,build,playwright,outpu
   await browser.route('**/*',r=>{const u=r.request().url();return (u.startsWith(origin.value+'/')||/^(data:|blob:)/.test(u))?r.continue():r.abort();});
   const page=await browser.newPage();page.on('pageerror',e=>errors.push(String(e.stack||e)));page.on('console',m=>{if(['warning','error'].includes(m.type()))consoleMessages.push({type:m.type(),text:m.text()});});
   await page.goto(origin.value+'/'+encodeURI(game.name),{timeout:120000});
-  if(buildBytes){await page.waitForFunction(()=>window.DoLBeautyManager,{},{timeout:120000});await page.evaluate(()=>DoLBeautyManager.ready);}
+  if(buildBytes){await page.waitForFunction(()=>window.DoLBeautyAdapter,{},{timeout:120000});await page.evaluate(()=>DoLBeautyAdapter.ready);}
   const result=await fn(page,receipt);if(errors.length)throw Error('native-page-errors:'+errors.join(';'));
   if(hash(fs.readFileSync(archive))!==archiveSha256||buildBytes&&hash(fs.readFileSync(build))!==receipt.buildSha256)throw Error('native-input-changed');
   for(const mod of mods)if(hash(fs.readFileSync(mod.file))!==mod.sha256)throw Error('native-additional-mod-changed');
