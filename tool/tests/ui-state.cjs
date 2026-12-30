@@ -24,4 +24,17 @@ const only=P.resultRecords({sources:single,results:[{id:'r',sourceId:'b'}]});
 assert.equal(only.length,1);assert.equal(only[0].name,'Artist');assert.equal(only[0].parentId,null);count++;
 const label=P.versionLabel({revision:{metadata:{identification:[{files:{total:4,buckets:[{versions:['old'],count:1},{versions:['new'],count:3}]}}]}}});
 assert(label.text.includes('25%')&&label.text.includes('75%')&&label.text.includes('跨版混合'));count++;
+global.DBMWorkflow=require('../src/workflow.js');
+global.DBMConfig={features:{versions:['0.4.5.3','0.5.8.10','0.5.11.9','0.5.12.13'],rows:{
+ 'a.png':{a:1},'b.png':{a:1,b:2},'c.png':{a:5},'d.png':{a:8},'e.png':{a:15}
+}}};
+const old={revision:{metadata:{identification:[{candidates:[]}]},manifest:['a.png','b.png','c.png','d.png','e.png','f.png','g.pdn'].map(path=>({path}))}};
+const unchanged=structuredClone(old),stages=P.versionLabel(old);
+assert.equal(stages.status,'mixed');assert.equal(stages.parts.length,4);
+assert.match(stages.parts[0],/及更早：2 个文件/);
+assert.match(stages.parts[1],/0.5.11：1 个文件/);
+assert.match(stages.parts[2],/0.5.12.13：1 个文件/);
+assert.match(stages.parts[3],/未收录：2 个文件/);
+assert.deepEqual(old,unchanged);count++;
+assert.match(P.versionLabel({revision:{manifest:['a.png','b.png']}}).text,/约 0.5.8.10/);count++;
 console.log('PASS '+count+' panel hierarchy, multi-selection and evidence-bounded version label groups');

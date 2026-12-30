@@ -50,6 +50,10 @@ function indexedDBStore({indexedDB=globalThis.indexedDB,name='DoLBeautyWorkspace
   };
  });}
  return {
+  clear:()=>run('readwrite',tx=>{
+   tx.objectStore('root').clear();
+   tx.objectStore('blobs').clear();
+  }),
   read:()=>run('readonly',(tx,set)=>{const r=tx.objectStore('root').get('current');r.onsuccess=()=>set(r.result||null);}),
   getBlob:hash=>run('readonly',(tx,set)=>{const r=tx.objectStore('blobs').get(hash);r.onsuccess=()=>set(r.result);}),
   getBlobs:hashes=>run('readonly',(tx,set)=>{const rows=new Map();set(rows);for(const hash of new Set(hashes)){const r=tx.objectStore('blobs').get(hash);r.onsuccess=()=>rows.set(hash,r.result);}}),

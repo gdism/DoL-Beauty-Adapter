@@ -16,18 +16,36 @@ function forest(records){
  function rows(collapsed=new Set()){const result=[],todo=roots.slice().reverse().map(id=>({id,depth:0}));while(todo.length){const {id,depth}=todo.pop(),list=children.get(id);result.push({...byId.get(id),depth,hasChildren:list.length>0,expanded:list.length>0&&!collapsed.has(id)});if(!collapsed.has(id))for(const child of list.slice().reverse())todo.push({id:child,depth:depth+1});}return result;}
  return {rows,toggle,all,selection,clean,ids:[...byId.keys()]};
 }
+const cachedFiles=new WeakMap();
 function versionLabel(source){
- const raw=source?.revision?.metadata?.identification,evidence=Array.isArray(raw)?raw:[];
- const files=evidence.find(e=>e?.files?.total)?.files;
- if(files){
-  const groups=files.buckets.filter(b=>b.versions.length);
-  const range=vs=>vs.length<2?vs[0]:vs[0]+'～'+vs.at(-1);
-  const parts=files.buckets.map(({versions,count})=>{
-   const name=range(versions)||'通用或未收录路径';
-   return name+(files.buckets.length>1?' 约 '+Number((count*100/files.total).toFixed(1))+'%':'')+'（'+count+' 个文件）';
-  });
-  const prefix=groups.length>1?'跨版混合：':groups.length?(files.buckets.length===1?'识别版本：约 ':'识别版本：'):'';
-  return {text:prefix+parts.join(' · '),prefix,parts,detail:'按图片路径及比例统计，版本范围表示候选，合计 '+files.total+' 张',status:groups.length>1?'mixed':groups.length?'identified':'unknown'};
+ const rev=source?.revision,raw=rev?.metadata?.identification,evidence=Array.isArray(raw)?raw:[];
+ let files=evidence.find(e=>e?.files?.total)?.files;
+ if(!files&&rev?.manifest){
+  if(!cachedFiles.has(rev))cachedFiles.set(rev,globalThis.DBMWorkflow?.manifestFiles(rev.manifest,globalThis.DBMConfig?.features));
+  files=cachedFiles.get(rev);
+ }
+ if(files?.total){
+  const groups=new Map();
+  let remaining=files.total;
+  for(const {versions,count} of files.votes||files.buckets){
+   const end=versions.at(-1);
+   if(!end)continue;
+   const stage=/^0\.[0-4]\.|^0\.5\.[0-8]\./.test(end)?'0.5.8 及更早':
+    /^0\.5\.1[01]\./.test(end)?'0.5.10 ～ 0.5.11':end;
+   const group=groups.get(stage)||{count:0,last:end};
+   group.count+=count;remaining-=count;
+   if(end.localeCompare(group.last,'en',{numeric:true})>0)group.last=end;
+   groups.set(stage,group);
+  }
+  const detail='每张图按最晚匹配版本计一次，路径仅供估算。';
+  if(groups.size<2){
+   const group=[...groups.values()][0];
+   const text=group?'识别版本：约 '+group.last+'（特征 '+group.count+' 个 / 共 '+files.total+' 个文件）':'通用或未收录路径（共 '+files.total+' 个文件）';
+   return {text,prefix:'',parts:[text],detail,status:group?'identified':'unknown'};
+  }
+  if(remaining)groups.set('通用或未收录',{count:remaining});
+  const prefix='跨版混合',parts=Array.from(groups).sort(([a],[b])=>a==='通用或未收录'?1:b==='通用或未收录'?-1:a.localeCompare(b,'en',{numeric:true})).map(([key,{count}])=>key+'：'+count+' 个文件（'+Number((count*100/files.total).toFixed(1))+'%）');
+  return {text:prefix+parts.join(' · '),prefix,parts,detail,status:'mixed'};
  }
  const usable=evidence.filter(e=>e&&e.hostVersionInferred!==true&&Array.isArray(e.candidates)&&e.candidates.length&&e.candidates.every(v=>typeof v==='string'&&v));
  if(!usable.length)return {text:evidence.some(e=>e?.status==='mixed-or-unsupported')?'混合或待识别':'适配版本待识别',detail:'尚无足够的素材版本依据',status:'unknown'};

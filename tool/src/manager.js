@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 if (window.DoLBeautyManager) return;
-const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.2.1';
+const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.2.2';
 const api=window.DoLBeautyManager={version:VERSION,status:'starting',events:[],openCount:0};
 const record=(event,data={})=>api.events.push({time:new Date().toISOString(),event,...data});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -57,6 +57,20 @@ async function undoInternal({signal}={}){
  try{await store('clear');api.status='undone';}catch(e){api.status='undone-storage-failed';record('storage-failed',{error:String(e)});}record('undo');return api.status;
 }
 api.undo=options=>exclusive(()=>undoInternal(options));
+api.clearCache=()=>exclusive(async()=>{
+ if(committed)await undoInternal();
+ // Clear stores transactionally per database, without waiting for other tabs to close.
+ const d=await db();
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=d.transaction('state','readwrite');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('无法清理应用缓存'));
+   tx.objectStore('state').clear();
+  });
+  api.importedSources=[];
+ }finally{d.close();}
+ await DBMWorkspace.indexedDBStore().clear();
+});
 async function restoreWorkspacePrevious(options={}){return exclusive(async()=>{
  if(committed?.metadata?.kind!=='workspace-results')throw Error('当前没有可回退的工作区应用');
  if(await fingerprint()!==committed.fingerprint)throw Error('上游组合已变化，无法安全恢复旧组合');
@@ -123,9 +137,39 @@ api.inspectWorkspaceSelection=(ids,options)=>workspaceResults().inspect(ids,opti
 api.applyWorkspaceResults=(ids,options)=>workspaceResults().applySelected(ids,options);
 api.exportWorkspaceResults=(ids,options)=>workspaceResults().exportSelected(ids,options);
 api.undoWorkspaceResults=options=>workspaceResults().restorePrevious(options);
-function panel(){api.openCount++;DBMUI.open(api);}
-let scheduled=false;const bound=new WeakSet();
-function mount(){scheduled=false;const visible=e=>e&&e.getClientRects().length;const start=document.getElementById('startCaption'),overlay=document.getElementById('overlayButtons');const parent=visible(start)?start:visible(overlay)?overlay:null;if(!parent)return;let keep=null;for(const e of document.querySelectorAll('[data-dol-beauty-owner="'+OWNER+'"]')){if(e.parentElement===parent&&!keep)keep=e;else e.remove();}if(!keep){keep=document.createElement('button');keep.type='button';keep.textContent='美化适配器';keep.dataset.dolBeautyOwner=OWNER;keep.id='dol-beauty-entry';keep.style.cssText='display:block;width:100%;box-sizing:border-box';parent.append(keep);}keep.id='dol-beauty-entry';keep.type='button';keep.style.display='block';keep.style.width='100%';keep.style.boxSizing='border-box';if(!bound.has(keep)){bound.add(keep);keep.addEventListener('click',panel);}}
+function guarded(fn){
+ return (...args)=>{try{return fn(...args);}catch(err){console.error('[DoLBeautyManager]',err);}};
+}
+const panel=guarded(()=>{api.openCount++;DBMUI.open(api);});
+let scheduled=false,observed,observer;
+const bound=new WeakSet();
+const mount=guarded(()=>{
+ scheduled=false;
+ const start=document.getElementById('startCaption'),overlay=document.getElementById('overlayButtons');
+ const parent=start?.getClientRects().length?start:overlay||start;
+ const bar=document.getElementById('ui-bar')||parent;
+ if(bar&&observed!==bar){
+  observer?.disconnect();
+  observer=new MutationObserver(guarded(()=>{
+   if(!scheduled){scheduled=true;requestAnimationFrame(mount);}
+  }));
+  observer.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  observed=bar;
+ }
+ DBMUI.position?.();
+ if(!parent)return;
+ let keep;
+ for(const e of document.querySelectorAll('[data-dol-beauty-owner="'+OWNER+'"]')){
+  if(e.parentElement===parent&&!keep)keep=e;else e.remove();
+ }
+ if(!keep){
+  keep=document.createElement('button');keep.type='button';keep.textContent='美化适配器';
+  keep.dataset.dolBeautyOwner=OWNER;keep.id='dol-beauty-entry';
+  keep.style.cssText='display:block;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0;grid-column:1/-1;flex-basis:100%;order:999';
+ }
+ if(parent.lastElementChild!==keep)parent.append(keep);
+ if(!bound.has(keep)){bound.add(keep);keep.addEventListener('click',panel);}
+});
 api.mount=mount;api.open=panel;
 async function init(){
  backend=DBMHost.create(OWNER,TYPE);bsa=backend.state;own=backend.own;
@@ -147,7 +191,8 @@ async function init(){
   }
  }}catch(e){record('restore-failed',{error:String(e)});api.status='saved-result-refused';}
  try{const imports=await store('get',null,'imports');api.importedSources=[];for(const source of imports||[]){const assets=new Map();for(const a of source.assets){if(a.bytes&&await sha(a.bytes)!==a.sha256)throw Error('导入源缓存摘要不匹配');assets.set(a.logicalPath,{...a,read:async()=>{if(!a.bytes)throw Error(a.error||'缓存资源不可读');return new Uint8Array(a.bytes);}});}api.importedSources.push({...source,assets});}}catch(e){api.importedSources=[];record('input-cache-unavailable',{error:String(e)});}
- mount();new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(mount);}}).observe(document.body,{childList:true,subtree:true});
+ guarded(()=>window.jQuery?.(document).on(':storyready :passagedisplay :passageend',mount))();
+ mount();
  record('ready');return api.inspect();
 }
 api.ready=new Promise((resolve,reject)=>{let attempts=0;const run=()=>{if(window.SugarCube?.Story&&document.querySelector('#passages')){init().then(resolve,e=>{api.status='failed';record('init-failed',{error:String(e)});reject(e);});}else if(++attempts<2400)setTimeout(run,50);else reject(Error('宿主初始化超时'));};run();});

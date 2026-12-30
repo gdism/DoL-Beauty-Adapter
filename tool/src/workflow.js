@@ -151,5 +151,20 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
  }
  return {captureInventory,captureLoaded,importDirectory,importZip,identify,prepareSelected};
 }
-return {create};
+// Historical snapshots have paths only. Union the known shape masks.
+function manifestFiles(manifest,features){
+ if(!features?.rows||!Array.isArray(manifest))return;
+ const counts=new Map(),{versions}=features;
+ let total=0;
+ for(const item of manifest){
+  const path=typeof item==='string'?item:item.path;
+  if(!/\.(png|gif|jpe?g|webp)$/i.test(path))continue;
+  total++;
+  let mask=0;
+  for(const bits of Object.values(features.rows[path]||{}))mask|=bits;
+  if(mask&&mask!==(1<<versions.length)-1)counts.set(mask,(counts.get(mask)||0)+1);
+ }
+ return {total,votes:Array.from(counts,([mask,count])=>({count,versions:versions.filter((_,i)=>mask&(1<<i))}))};
+}
+return {create,manifestFiles};
 });
