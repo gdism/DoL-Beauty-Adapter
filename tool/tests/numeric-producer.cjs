@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('assert/strict'),P=require('../tools/numeric-producer.cjs');let count=0;
+const source='const painToTearsLvl = pain => Math.floor(Math.clamp(pain || V.pain, 0, 99) / 20); window.painToTearsLvl = painToTearsLvl;',p=P.project(source);
+assert.equal(P.evaluate(p,19,19),0);assert.equal(P.evaluate(p,20,20),1);assert.equal(P.evaluate(p,99,99),4);assert.equal(P.evaluate(p,100,100),4);assert.equal(P.evaluate(p,-1,-1),0);count++;
+assert.equal(P.evaluate(p,0,40),2);assert.equal(P.evaluate(p,0,0),0);count++;
+const cases=P.witnesses(p);assert.deepEqual([...new Set(cases.map(c=>c.expected))],[0,1,2,3,4]);assert(cases.some(c=>c.value===19)&&cases.some(c=>c.value===20)&&cases.some(c=>c.value===21));count++;
+for(const s of [source.replace('const ','let '),source.replace('Math.floor','unknown'),source.replace('V.pain','V.other'),source.replace(' / 20',' / dynamic()'),source.replace(' || ',' ?? '),source.replace('99','999999'),source+source,source+'window.painToTearsLvl=other;',source.replace('window.painToTearsLvl = painToTearsLvl','window.painToTearsLvl = other')])assert.throws(()=>P.project(s));count++;
+assert.throws(()=>P.evaluate({...p,divisor:0},20,20));for(const value of [NaN,Infinity,'20',null])assert.throws(()=>P.evaluate(p,value,20));count++;
+assert.equal(P.project(source.replace('pain =>','value =>').replace('clamp(pain ||','clamp(value ||')).divisor,20);count++;
+console.log('PASS '+count+' bounded numeric producer source groups');

@@ -1,0 +1,1176 @@
+{
+  "schemaVersion": 1,
+  "id": "body-head-byte-preserving-v1",
+  "policyRevision": 2,
+  "partialSelection": {
+    "template": "independent-static-slots-v1",
+    "requiresExplicitSelection": true
+  },
+  "template": "byte-preserving-slot-map",
+  "templateVersion": 1,
+  "implementation": {
+    "src/application-policy.js": "f959b03b52c5040c4c0377acac21aa1fbcb5e4fbcdf06f7ae84d04adc0b38247",
+    "src/manager.js": "36723e5ccde8f60bab13f304cc442cbcf21cb472b12d84fc8081c5330e29e707",
+    "src/workspace.js": "c320e045a26af32e0413f8d2946d66bfe200691bb00cc8b9bb37b5a1cd37b6b5",
+    "src/workflow.js": "1de0ab18c54a3b3c920fa07af9a6368efd3ae0e4198e431c0257f8f90b7c59f8",
+    "src/result-selection.js": "38595146fcbfa9817a7dd6238bd92dff4b6c76ca9989dd1edce05db734e5dd76",
+    "src/result-export.js": "c0918ca2490288fd474b8af58572dad6d5e432e89eeb792d47528595fb2c2061",
+    "src/engine.js": "8367a1c097de9fe59075893d4cc5a7696914d293ef9bff0957e01838a0271635",
+    "src/version-chain.js": "f52393389c4c286f2e7debb78cbc3e41a46d1881495f0dc073f2599a4138131b",
+    "src/version-contracts.js": "607aa9b342daa49fcef795cbe20b28a1de9188dc7f1a6b3ed74a06db93de7ff5",
+    "tools/compile-application-policy.cjs": "111cf1230bd25f005c0d2ed6134fb2db869fd68e844429ba12dfb7843b671d11",
+    "tools/policy_source.py": "d4cc5a2a66162bcfc4b37528162ec6a4e2cdda2230749bd1d0313e2f9d8cd68f",
+    "tools/source-contracts.cjs": "4660f89f22c2d7681d3257a5c9a7d1fe57ae5dee72030c7f26a49fe99c32f451",
+    "tools/frame-contracts.cjs": "c205bb1f4e2a8a772027efabd183a5a9eb3105d91bc97b1e3f0bb416533aadc5",
+    "tools/native-host.cjs": "da9496ebfdd8e021e5feadc26e48be9c25ac7bcce05b60921b2e6b656faf92f0",
+    "tools/build.py": "41047e63dcff8bf5594ecddc7897678c4f87d9ac203948ffaef3bbd39bf21055",
+    "vendor/acorn/acorn.js": "fdb08546776ec6228b03e8d02b40d4ab3255bae5f401adba7ff5dad927ac5c9c",
+    "vendor/pngjs/browser.js": "e21b88288e3df098f476bb3c4d1e8900d3780572e1802c8e301e38674d527f51"
+  },
+  "catalogId": "body-core-source-review-v1",
+  "catalogHash": "d00fb6c9c6c99642d6a654c25d6a6cbf41e694cdcced1f6d8edcd5f3df720c88",
+  "components": [
+    {
+      "id": "body-head-and-mannequin",
+      "versions": [
+        "0.5.8.9",
+        "0.5.10.12",
+        "0.5.11.9",
+        "0.5.12.13"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "schema": "0.5.8.9",
+      "build": "v0.5.8.9-2.0.1a-0222",
+      "archiveSHA256": "b7897f42cf655b3322ce28d34cd0328fa49e8c48eb2e0bb1c027b36b36df3bf2",
+      "htmlSHA256": "20744764f88340a1844a00139fac38a61518e0b2d47f34599144e2ac20d04f36",
+      "userScriptSHA256": "269ef332908b85b4226d337a94636a8b81ae4f69f6b8f6ed29ae051744f39111",
+      "witnesses": [
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "cad802a476e9b86f1b819614d8f2c56a1459e2ac1d460d61bd64575df11bcc69",
+          "condition": "options.mannequin",
+          "truthy": false,
+          "path": "img/body/basehead.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.base.srcfn",
+          "functionHash": "37f118c6b2cc4b44e5244ae563716c54331bc7838fdfb86fb5e67da32046595a",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/basenoarms.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "cad802a476e9b86f1b819614d8f2c56a1459e2ac1d460d61bd64575df11bcc69",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/basehead.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        }
+      ],
+      "references": [
+        {
+          "slot": "head",
+          "path": "img/body/basehead.png",
+          "sha256": "70faaca0a2d9bc9f66a8f6322e39d1f8257b6ad689e6f655653e4aa4f3a996da",
+          "width": 512,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-body",
+          "path": "img/body/mannequin/basenoarms.png",
+          "sha256": "e69c724ba1474a2ea4395535e57ade7de9c166ccbef9609fa2de642b56b4229b",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-head",
+          "path": "img/body/mannequin/basehead.png",
+          "sha256": "1e7e35d38bb96b9477371df29e22e3d7da09b81b159882989e53e6ac405f4ca6",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        }
+      ]
+    },
+    {
+      "schema": "0.5.10.12",
+      "build": "v0.5.10.12-1.0.8a-0628",
+      "archiveSHA256": "643222e3f46b40098db694a3dd029b01cacc58ea1e48051426b08e9d7a6bfcc7",
+      "htmlSHA256": "7b534611523ad247db149198af97dd9479156f27ec3ebb1e811a1d55520ca42b",
+      "userScriptSHA256": "4333811e129b7b5d5af0ab6d8d84ac40db88e973fdb484a034f9fa768cb2bbda",
+      "witnesses": [
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": false,
+          "path": "img/body/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.base.srcfn",
+          "functionHash": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-body.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        }
+      ],
+      "references": [
+        {
+          "slot": "head",
+          "path": "img/body/base-head.png",
+          "sha256": "97de4b8e61d9c1486255989b91ec9c129c4423f8d904268ea86904e6786570ad",
+          "width": 512,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-body",
+          "path": "img/body/mannequin/base-body.png",
+          "sha256": "17bc1ce1a3b96825b5b0fac90320454e01fe6509797955f21a8973645c09c1de",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-head",
+          "path": "img/body/mannequin/base-head.png",
+          "sha256": "1e7e35d38bb96b9477371df29e22e3d7da09b81b159882989e53e6ac405f4ca6",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        }
+      ]
+    },
+    {
+      "schema": "0.5.11.9",
+      "build": "v0.5.11.9-1.0.0a-0815",
+      "archiveSHA256": "dc3c9857004b685060d5b373cdc0f780f4975c3b5bc6023654d2eea4ff365a2f",
+      "htmlSHA256": "d8f7687a5e62f6706db8aa637e3fca3d3d128b18131802610617160ed3fcead6",
+      "userScriptSHA256": "1d67a3a728a1ad40b46475105d6a721f9ae362ace93792cc6a3dfed9ea340035",
+      "witnesses": [
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": false,
+          "path": "img/body/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.base.srcfn",
+          "functionHash": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-body.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        }
+      ],
+      "references": [
+        {
+          "slot": "head",
+          "path": "img/body/base-head.png",
+          "sha256": "70faaca0a2d9bc9f66a8f6322e39d1f8257b6ad689e6f655653e4aa4f3a996da",
+          "width": 512,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-body",
+          "path": "img/body/mannequin/base-body.png",
+          "sha256": "e69c724ba1474a2ea4395535e57ade7de9c166ccbef9609fa2de642b56b4229b",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-head",
+          "path": "img/body/mannequin/base-head.png",
+          "sha256": "1e7e35d38bb96b9477371df29e22e3d7da09b81b159882989e53e6ac405f4ca6",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        }
+      ]
+    },
+    {
+      "schema": "0.5.12.13",
+      "build": "v0.5.12.13-1.0.1a-1004.1",
+      "archiveSHA256": "47a793b1c06c36aea5388d9743d50f1ab2557deae6c4155f92cded5a237b7b70",
+      "htmlSHA256": "226df1c224b6c114f12107ad8c8ad3847716806f6c3eb697d343a37d79202ed5",
+      "userScriptSHA256": "b0f59be2070590af042b739cdb5f3d8fcb32aeb236c31d9e91ba3251a7a6f759",
+      "witnesses": [
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": false,
+          "path": "img/body/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.base.srcfn",
+          "functionHash": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-body.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        },
+        {
+          "template": "literal-boolean-selector-v1",
+          "consumer": "main.basehead.srcfn",
+          "functionHash": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7",
+          "condition": "options.mannequin",
+          "truthy": true,
+          "path": "img/body/mannequin/base-head.png",
+          "geometry": {
+            "width": 256,
+            "height": 256,
+            "frames": 2,
+            "scale": true
+          }
+        }
+      ],
+      "references": [
+        {
+          "slot": "head",
+          "path": "img/body/base-head.png",
+          "sha256": "70faaca0a2d9bc9f66a8f6322e39d1f8257b6ad689e6f655653e4aa4f3a996da",
+          "width": 512,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-body",
+          "path": "img/body/mannequin/base-body.png",
+          "sha256": "e69c724ba1474a2ea4395535e57ade7de9c166ccbef9609fa2de642b56b4229b",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        },
+        {
+          "slot": "mannequin-head",
+          "path": "img/body/mannequin/base-head.png",
+          "sha256": "1e7e35d38bb96b9477371df29e22e3d7da09b81b159882989e53e6ac405f4ca6",
+          "width": 256,
+          "height": 256,
+          "format": "PNG",
+          "animated": false
+        }
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "version": "0.5.12.13",
+      "build": "v0.5.12.13-1.0.1a-1004",
+      "archiveSHA256": "62171efa644e91c1a4b8eec796cb96c546cc378318c144c7b22a750a4e410268",
+      "htmlSHA256": "6d47d967d8eef3a0b580e4f64d601778da1674a707b69567c92e53d6e313180f",
+      "profileHash": "2e2d00a4b0a5b4c80b84a6c358b787b1f566692f0fc06003562d8a4339785494",
+      "protocolHash": "045aa957ddce59e779a3221d08e0baa4f851d4b9cd730a2dbe2846966cd620f7",
+      "consumerCatalog": {
+        "id": "application-consumers-v0.5.12.13-1.0.1a-1004",
+        "versions": [
+          "0.5.12.13"
+        ],
+        "components": [
+          {
+            "id": "head",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/base-head.png",
+                    "width": 512,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.base.srcfn",
+                    "model": "main",
+                    "layer": "base",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.basehead.srcfn",
+                    "model": "main",
+                    "layer": "basehead",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "mannequin-body",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/mannequin/base-body.png",
+                    "width": 256,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.base.srcfn",
+                    "model": "main",
+                    "layer": "base",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "mannequin-head",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/mannequin/base-head.png",
+                    "width": 256,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.basehead.srcfn",
+                    "model": "main",
+                    "layer": "basehead",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "hosts": {
+          "0.5.12.13": {
+            "modules": [
+              {
+                "sourcePath": "game/03-JavaScript/00-libs/renderer.js",
+                "sha256": "bf8318234523e93ed853b9626b9a3317bc1ce7adcc0f8ab6cbe0c73c5b181611",
+                "length": 45117,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/00-canvasmodel-data.js",
+                "sha256": "591ce40b4314604e04197410b59d63637e950b2b065f7371f7a33607f62108f3",
+                "length": 4280,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/00-canvasmodel.js",
+                "sha256": "a8512891a224c21a081a57b65e3082fe6a572b1b7057693fce656bbfd7c29112",
+                "length": 11194,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/01-canvasmodel-utils.js",
+                "sha256": "543bb2752e514ebc02d55536fcd76ae65d5bf75ee223f8b19e31093e0d925574",
+                "length": 4740,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/01-multi-canvasmodel.js",
+                "sha256": "57ca8ce337d747079954ddd360205dc1c11390c71fb9269b135a51cf88cffa1b",
+                "length": 5475,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/canvasmodel-animations.js",
+                "sha256": "f9366695b419a1e4bd8dd8bef869437cfd9a238084fdb38db18a43303caeca58",
+                "length": 23512,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/04-Variables/canvasmodel-main.js",
+                "sha256": "ee34d1e5c6d015bc596ec58611ea8c2ec50c414adacb713eb90496e83c1ef586",
+                "length": 181848,
+                "allowAppend": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "version": "0.5.12.13",
+      "build": "v0.5.12.13-1.0.1a-1004.1",
+      "archiveSHA256": "47a793b1c06c36aea5388d9743d50f1ab2557deae6c4155f92cded5a237b7b70",
+      "htmlSHA256": "226df1c224b6c114f12107ad8c8ad3847716806f6c3eb697d343a37d79202ed5",
+      "profileHash": "2e2d00a4b0a5b4c80b84a6c358b787b1f566692f0fc06003562d8a4339785494",
+      "protocolHash": "045aa957ddce59e779a3221d08e0baa4f851d4b9cd730a2dbe2846966cd620f7",
+      "consumerCatalog": {
+        "id": "application-consumers-v0.5.12.13-1.0.1a-1004.1",
+        "versions": [
+          "0.5.12.13"
+        ],
+        "components": [
+          {
+            "id": "head",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/base-head.png",
+                    "width": 512,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.base.srcfn",
+                    "model": "main",
+                    "layer": "base",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.basehead.srcfn",
+                    "model": "main",
+                    "layer": "basehead",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "mannequin-body",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/mannequin/base-body.png",
+                    "width": 256,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.base.srcfn",
+                    "model": "main",
+                    "layer": "base",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "dbebdd18b69f4e1e3385604cf797a831b65fc55759b771065a679fb6db2996f0"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "mannequin-head",
+            "contracts": {
+              "0.5.12.13": {
+                "slots": {
+                  "asset": {
+                    "path": "img/body/mannequin/base-head.png",
+                    "width": 256,
+                    "height": 256
+                  }
+                },
+                "roles": [
+                  {
+                    "id": "main.basehead.srcfn",
+                    "model": "main",
+                    "layer": "basehead",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "a297de27c8de5c32c895a64a3a11b738ee60a1a3d6d9e62f61483eeb76a6efc7"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.clit_parasite.srcfn",
+                    "model": "main",
+                    "layer": "clit_parasite",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "ae22c4445325669b31255907ee30b097b6e346362698494ebfe791d1065117e1",
+                      "showfn": "f4aa12db667ad5abb3399b69f7a29fa86031bfdfeaad4460eeb2f8499e6220f7",
+                      "zfn": "1baec47fcff54e07a06f71cd5eeb9e4afd3e0ecc11cffa4b2c1106885b0ee759"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  },
+                  {
+                    "id": "main.ear_slime_panties.srcfn",
+                    "model": "main",
+                    "layer": "ear_slime_panties",
+                    "field": "srcfn",
+                    "geometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "layerGeometry": {
+                      "width": 256,
+                      "height": 256,
+                      "frames": 2,
+                      "scale": true
+                    },
+                    "functionHashes": {
+                      "srcfn": "e109bbbc719bd37dacf1f83a6af424518c5fc0980161e58568a72cefa570aa40",
+                      "showfn": "34db4789b21d758030dc8a1dd15de8c1480498b1119498508507cab4ab7b2f3b",
+                      "zfn": "a411e1331bbae5a65f689947d42b81f101691e1fe6e6e242a9889dc4c3256fa9"
+                    },
+                    "modelFunctionHashes": {
+                      "generatedOptions": "025aef66feeff71d4fa444ffe59be71a05e96afc6fe3067cd7dacdb4ecdd8024",
+                      "defaultOptions": "c4670c32516460681df1f5d8cd462e13e14e55b1dc8baa56ee1d344e8d0f2352",
+                      "preprocess": "f71ae42e924756c5e7396a7c8d9968e28ba6d418efcc83438d18333a838004a0",
+                      "postprocess": "100f35a50b1ed4f4e4b8fe4ed40da29acc5957b0967924eb06119069c216754c"
+                    },
+                    "helpers": {}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "hosts": {
+          "0.5.12.13": {
+            "modules": [
+              {
+                "sourcePath": "game/03-JavaScript/00-libs/renderer.js",
+                "sha256": "bf8318234523e93ed853b9626b9a3317bc1ce7adcc0f8ab6cbe0c73c5b181611",
+                "length": 45117,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/00-canvasmodel-data.js",
+                "sha256": "591ce40b4314604e04197410b59d63637e950b2b065f7371f7a33607f62108f3",
+                "length": 4280,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/00-canvasmodel.js",
+                "sha256": "a8512891a224c21a081a57b65e3082fe6a572b1b7057693fce656bbfd7c29112",
+                "length": 11194,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/01-canvasmodel-utils.js",
+                "sha256": "543bb2752e514ebc02d55536fcd76ae65d5bf75ee223f8b19e31093e0d925574",
+                "length": 4740,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/01-multi-canvasmodel.js",
+                "sha256": "57ca8ce337d747079954ddd360205dc1c11390c71fb9269b135a51cf88cffa1b",
+                "length": 5475,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/03-JavaScript/05-renderer/canvasmodel-animations.js",
+                "sha256": "f9366695b419a1e4bd8dd8bef869437cfd9a238084fdb38db18a43303caeca58",
+                "length": 23512,
+                "allowAppend": false
+              },
+              {
+                "sourcePath": "game/04-Variables/canvasmodel-main.js",
+                "sha256": "ee34d1e5c6d015bc596ec58611ea8c2ec50c414adacb713eb90496e83c1ef586",
+                "length": 181848,
+                "allowAppend": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "scope": "head and mannequin exact-size static PNG; explicit partial independent image-slot selection permitted; existing source schemas; bytes unchanged; all discovered target consumers and frozen live protocol; no whole beauty guarantee"
+}

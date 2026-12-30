@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "body-core-source-review-v1",
+  "versions": [
+    "0.5.8.9",
+    "0.5.10.12",
+    "0.5.11.9",
+    "0.5.12.13"
+  ],
+  "evidence": [
+    {
+      "id": "body-main-0.5.8.9",
+      "version": "0.5.8.9",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "2c82f830543cf957c2fc8dd3645b1c8121c436b30f0ea17adad5ce54d153ecb5",
+      "buildArtifactSha256": "20744764f88340a1844a00139fac38a61518e0b2d47f34599144e2ac20d04f36",
+      "lines": [
+        1056,
+        1066
+      ],
+      "scope": "main.base and main.basehead source functions; equal layout of head and mannequin only",
+      "provenance": "provided build renderer snapshot; not an independently clean official release",
+      "verification": "source-reviewed; target runtime and clean upstream validation pending"
+    },
+    {
+      "id": "body-main-0.5.10.12",
+      "version": "0.5.10.12",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "34fbeefbcd750782b8aa7fac5e0966ca0b39e1b665012e2849ef0085a5e3a12f",
+      "buildArtifactSha256": "7b534611523ad247db149198af97dd9479156f27ec3ebb1e811a1d55520ca42b",
+      "lines": [
+        1053,
+        1063
+      ],
+      "scope": "main.base and main.basehead source functions; equal layout of head and mannequin only",
+      "provenance": "provided build renderer snapshot; not an independently clean official release",
+      "verification": "source-reviewed; target runtime and clean upstream validation pending"
+    },
+    {
+      "id": "body-main-0.5.11.9",
+      "version": "0.5.11.9",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "5c62cb95730887bb3434d8d6dca5fab64acb523be4197d430bb8809a3a06891b",
+      "buildArtifactSha256": "d8f7687a5e62f6706db8aa637e3fca3d3d128b18131802610617160ed3fcead6",
+      "lines": [
+        1054,
+        1064
+      ],
+      "scope": "main.base and main.basehead source functions; equal layout of head and mannequin only",
+      "provenance": "provided build renderer snapshot; not an independently clean official release",
+      "verification": "source-reviewed; target runtime and clean upstream validation pending"
+    },
+    {
+      "id": "body-main-0.5.12.13",
+      "version": "0.5.12.13",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "969c112b361ea4293c5efcaa715c118503ea0f95264414e99283c816acadc4e7",
+      "buildArtifactSha256": "226df1c224b6c114f12107ad8c8ad3847716806f6c3eb697d343a37d79202ed5",
+      "lines": [
+        1054,
+        1064
+      ],
+      "scope": "main.base and main.basehead source functions; equal layout of head and mannequin only",
+      "provenance": "provided build renderer snapshot; not an independently clean official release",
+      "verification": "source-reviewed; target runtime and clean upstream validation pending"
+    }
+  ],
+  "components": [
+    {
+      "id": "body-head-and-mannequin",
+      "description": "Head and mannequin base paths only; ordinary body bases excluded",
+      "contracts": {
+        "0.5.8.9": {
+          "slots": {
+            "head": {
+              "path": "img/body/basehead.png",
+              "width": 512,
+              "height": 256
+            },
+            "mannequin-body": {
+              "path": "img/body/mannequin/basenoarms.png",
+              "width": 256,
+              "height": 256
+            },
+            "mannequin-head": {
+              "path": "img/body/mannequin/basehead.png",
+              "width": 256,
+              "height": 256
+            }
+          }
+        },
+        "0.5.10.12": {
+          "slots": {
+            "head": {
+              "path": "img/body/base-head.png",
+              "width": 512,
+              "height": 256
+            },
+            "mannequin-body": {
+              "path": "img/body/mannequin/base-body.png",
+              "width": 256,
+              "height": 256
+            },
+            "mannequin-head": {
+              "path": "img/body/mannequin/base-head.png",
+              "width": 256,
+              "height": 256
+            }
+          }
+        },
+        "0.5.11.9": {
+          "slots": {
+            "head": {
+              "path": "img/body/base-head.png",
+              "width": 512,
+              "height": 256
+            },
+            "mannequin-body": {
+              "path": "img/body/mannequin/base-body.png",
+              "width": 256,
+              "height": 256
+            },
+            "mannequin-head": {
+              "path": "img/body/mannequin/base-head.png",
+              "width": 256,
+              "height": 256
+            }
+          }
+        },
+        "0.5.12.13": {
+          "slots": {
+            "head": {
+              "path": "img/body/base-head.png",
+              "width": 512,
+              "height": 256
+            },
+            "mannequin-body": {
+              "path": "img/body/mannequin/base-body.png",
+              "width": 256,
+              "height": 256
+            },
+            "mannequin-head": {
+              "path": "img/body/mannequin/base-head.png",
+              "width": 256,
+              "height": 256
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "body-core-0.5.8.9-to-0.5.10.12",
+      "component": "body-head-and-mannequin",
+      "to": "0.5.10.12",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "evidence": [
+        "body-main-0.5.8.9",
+        "body-main-0.5.10.12"
+      ],
+      "from": "0.5.8.9"
+    },
+    {
+      "id": "body-core-0.5.10.12-to-0.5.11.9",
+      "component": "body-head-and-mannequin",
+      "to": "0.5.11.9",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "evidence": [
+        "body-main-0.5.10.12",
+        "body-main-0.5.11.9"
+      ],
+      "from": "0.5.10.12"
+    },
+    {
+      "id": "body-core-0.5.11.9-to-0.5.12.13",
+      "component": "body-head-and-mannequin",
+      "to": "0.5.12.13",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "evidence": [
+        "body-main-0.5.11.9",
+        "body-main-0.5.12.13"
+      ],
+      "from": "0.5.11.9"
+    }
+  ]
+}

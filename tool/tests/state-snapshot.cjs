@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('assert/strict'),S=require('../tools/state-snapshot.cjs');let groups=0;
+let snap=S.create(),root={a:1};root.self=root;let before=snap(root);assert.equal(before,snap(root));root.a=2;assert.notEqual(before,snap(root));groups++;
+snap=S.create();root={child:{a:1}};before=snap(root);root.child={a:1};assert.notEqual(before,snap(root));groups++;
+snap=S.create();root={a:1};before=snap(root);Object.defineProperty(root,'a',{writable:false});assert.notEqual(before,snap(root));groups++;
+let invoked=0;root={get a(){invoked++;return 1;},toJSON(){invoked++;throw Error('must not run');}};snap=S.create();before=snap(root);assert.equal(invoked,0);assert.equal(before,snap(root));assert.equal(invoked,0);Object.defineProperty(root,'a',{get(){return 2;}});assert.notEqual(before,snap(root));groups++;
+for(const value of [new Map([['a',1]]),new Set([1]),new Date(0),new Uint8Array([1])]){snap=S.create();before=snap(value);if(value instanceof Map)value.set('a',2);else if(value instanceof Set)value.add(2);else if(value instanceof Date)value.setTime(1);else value[0]=2;assert.notEqual(before,snap(value));}groups++;
+snap=S.create();assert.notEqual(snap(-0),snap(0));assert.notEqual(snap(NaN),snap(Infinity));const a=Symbol('x'),b=Symbol('x');assert.equal(snap(a),snap(a));assert.notEqual(snap(a),snap(b));groups++;
+snap=S.create();root={};before=snap(root);Object.setPrototypeOf(root,{});assert.notEqual(before,snap(root));const f=()=>1;before=snap(f);f.flag=true;assert.notEqual(before,snap(f));groups++;
+assert.throws(()=>S.create({maxNodes:1})({a:{}}),/node-limit/);assert.throws(()=>S.create({maxProperties:1})({a:1,b:2}),/property-limit/);assert.throws(()=>S.create({maxBytes:1})(new Uint8Array([1,2])),/byte-limit/);assert.throws(()=>S.create()(new WeakMap()),/opaque/);groups++;
+console.log('PASS state snapshot',groups,'groups; explicit own-graph scope');

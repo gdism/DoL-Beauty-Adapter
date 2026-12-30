@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('assert/strict'),P=require('../tools/liquid-producer.cjs');
+const moduleText='const cumsprite={face:[null,"1","1","2","2","3"]};const bodyparts=["face"];bodyparts.forEach(bodypart=>{const liquidamt=Math.clamp(setup.bodyliquid.combined(bodypart),0,5);T.modeloptions["cum_"+bodypart]=cumsprite[bodypart].select(liquidamt);});';
+const method='combined(bodypart){return $player.bodyliquid[bodypart].goo+$player.bodyliquid[bodypart].semen+$player.bodyliquid[bodypart].nectar;}';
+let count=0;
+const p=P.project(moduleText);assert.deepEqual(p.keys,['face']);assert.equal(p.min,0);assert.equal(p.max,5);assert.equal(P.label(p,'face',4),'2');assert.equal(P.label(p,'face',-1),null);assert.equal(P.label(p,'face',6),'3');assert.equal(P.witnesses(p,'face').length,8);count++;
+for(const text of [moduleText.replace('setup.bodyliquid.combined','other.combined'),moduleText.replace(',0,5',',0,4'),moduleText.replace(',0,5',',0,99'),moduleText.replace('bodypart),0','"face"),0'),moduleText+moduleText])assert.throws(()=>P.project(text));count++;
+const original=P.helper(method),live=P.helper(method.replaceAll('$player','State.variables.player'));assert.equal(original.semanticSha256,live.semanticSha256);assert.notEqual(original.functionSha256,live.functionSha256);assert.equal(P.passageHelper('<<set setup.bodyliquid to {'+method+'}>>').semanticSha256,original.semanticSha256);count++;
+for(const text of [method.replace('.nectar','.other'),method.replace('+','-'),method.replace('$player','other'),method.replace('return ','sideEffect();return '),method.replace('[bodypart]','["face"]'),method.replace('combined(','other('),method.replace('.nectar','.goo'),method.replace('combined(','async combined(')])assert.throws(()=>P.helper(text));assert.throws(()=>P.passageHelper(method+method));count++;
+for(const amount of [0.5,NaN,Infinity,'1'])assert.throws(()=>P.label(p,'face',amount));assert.throws(()=>P.label(p,'missing',1));count++;
+console.log('PASS '+count+' strict original liquid producer groups; no input source executed');

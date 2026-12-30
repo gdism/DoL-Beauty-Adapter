@@ -1,0 +1,40 @@
+/* Instantiate preserve-layout using an explicit initializer relation and role options. */
+'use strict';
+const fs=require('fs'),path=require('path'),S=require('./source-contracts.cjs'),D=require('./direct-layer-fields.cjs'),P=require('./path-expressions.cjs'),F=require('./field-initializers.cjs'),V=require('../src/version-chain.js'),{assetPath}=require('./input-classification.cjs');
+const hash=x=>S.hash(typeof x==='string'?x:JSON.stringify(x)),bad=new Set(['__proto__','prototype','constructor']);
+const scope='finite label relation inside the recorded initialization branch, under explicit role options and exact input layout; source state transport, consumer closure and native image compatibility remain unproved';
+const relationKey=mapping=>hash([...mapping].sort((a,b)=>a.from.localeCompare(b.from,'en')).map(r=>[r.from,r.to]));
+function result(catalog,gaps,extra={}){return {template:'initializer-role-path-map-v1',templateVersion:1,catalog,gaps,...extra,scope,sourceStateTransportProven:false,layoutProven:false,runtimeVerified:false,readyToApply:false,newApplicationAdmissions:0};}
+function compile({versions,consumerId,optionPath,fixedOptions={},layout}){
+ if(!Array.isArray(versions)||versions.length<2||versions.length>128||new Set(versions.map(v=>v.id)).size!==versions.length||versions.some(v=>typeof v.id!=='string'||!v.id)||typeof consumerId!=='string'||!consumerId.endsWith('.srcfn')||!/^options\.[A-Za-z_$][\w$]*$/.test(optionPath||''))throw Error('initializer-path-input');
+ const field=optionPath.split('.')[1];if(bad.has(field))throw Error('initializer-path-option');const fixed=P.snapshot(fixedOptions);if(!fixed||Array.isArray(fixed)||typeof fixed!=='object'||Object.hasOwn(fixed,field))throw Error('initializer-path-fixed-options');
+ const visited=new Set();function jsonData(value){if(value===undefined)throw Error('initializer-path-fixed-json-data');if(value&&typeof value==='object'){if(visited.has(value))throw Error('initializer-path-fixed-json-alias');visited.add(value);for(const child of Object.values(value))jsonData(child);}}jsonData(fixed);
+ if(!layout||Object.keys(layout).sort().join(',')!=='animated,format,height,width'||layout.format!=='PNG'||layout.animated!==false||!Number.isSafeInteger(layout.width)||layout.width<1||!Number.isSafeInteger(layout.height)||layout.height<1||layout.width>16*1024*1024/layout.height)throw Error('initializer-path-layout');
+ const gaps=[],nodes=[],initializers=[];let mapping=null,fields=null;
+ for(const [i,v]of versions.entries()){
+  if(typeof v.source!=='string'||hash(v.source)!==v.sourceSha256||typeof v.sourcePath!=='string')throw Error('initializer-path-source-integrity');
+  if(i){const x=v.initializer;if(!x||typeof x.source!=='string'||hash(x.source)!==x.sourceSha256||typeof x.sourcePath!=='string')throw Error('initializer-path-initializer-integrity');
+   const found=F.analyze(x.source,{sourcePath:x.sourcePath,sourceSha256:x.sourceSha256}).report.records.filter(r=>r.target===x.target&&r.lookupSource===x.lookupSource);
+   if(found.length!==1){gaps.push({version:v.id,reason:'initializer-not-one-reviewed-relation'});continue;}
+   const row=found[0],pair=[row.target,row.lookupSource];if(mapping&&(relationKey(row.mapping)!==relationKey(mapping)||JSON.stringify(pair)!==JSON.stringify(fields))){gaps.push({version:v.id,reason:'initializer-relation-changed'});continue;}if(!mapping)mapping=row.mapping;fields=pair;initializers.push({version:v.id,record:row});
+  }
+  try{const candidates=D.analyze(v.source,{sourcePath:v.sourcePath,sourceSha256:v.sourceSha256}).consumers.filter(c=>c.id===consumerId);if(candidates.length!==1||!candidates[0].functionSourceHash)throw Error('reader-not-one-direct-function');const row=candidates[0],program=P.compile({source:v.source,sourcePath:v.sourcePath,sourceSha256:v.sourceSha256,range:row.range,bindings:{},helpers:[]});if(program.proof.root.functionHash!==row.functionSourceHash)throw Error('reader-function-binding');nodes.push({id:v.id,row,program});}catch(error){gaps.push({version:v.id,reason:'reader-template-unresolved',details:String(error.message)});}
+ }
+ if(gaps.length||nodes.length!==versions.length||initializers.length!==versions.length-1||!mapping)return result(null,gaps);
+ const implementation=Object.fromEntries(['tools/compile-initializer-path-map.cjs','tools/path-expressions.cjs','tools/field-initializers.cjs','tools/direct-layer-fields.cjs','tools/source-contracts.cjs','tools/input-classification.cjs','src/version-chain.js','src/engine.js','vendor/acorn/acorn.js'].map(f=>[f,S.hash(fs.readFileSync(path.join(__dirname,'..',f)))]));
+ const catalog={schemaVersion:1,id:'initializer-path-'+hash({consumerId,optionPath,fixed,layout,versions:versions.map(v=>[v.id,v.sourceSha256]),mapping,initializers:initializers.map(i=>[i.version,i.record.id])}),generator:{template:'initializer-role-path-map-v1',templateVersion:1,implementation},versions:versions.map(v=>v.id),evidence:[],components:[],edges:[]},evaluations=[];
+ for(const node of nodes)catalog.evidence.push({id:'reader-'+hash([node.id,consumerId,node.program.proofHash]),version:node.id,source:node.row.sourcePath,sourceSha256:node.row.sourceSha256,programProof:node.program.proof,programProofHash:node.program.proofHash,scope});
+ for(const x of initializers)catalog.evidence.push({id:'initializer-'+hash([x.version,x.record.id]),version:x.version,source:x.record.sourcePath,sourceSha256:x.record.sourceSha256,record:x.record,scope:'literal label relation under the recorded guards only; not invocation or save-state proof'});
+ for(const label of mapping){
+  const component={id:'role-'+hash([consumerId,optionPath,label]),description:'Explicit finite role label; artist bytes are not a whitelist',contracts:{}},pending=[];let failed=false;
+  for(const [i,node]of nodes.entries())try{const options={...fixed,[field]:i?label.to:label.from},evaluated=node.program.evaluate(options),path=assetPath(evaluated.value);component.contracts[node.id]={slots:{asset:{path,...layout}}};pending.push({version:node.id,component:component.id,label:i?label.to:label.from,options,reads:evaluated.reads,path,programProofHash:node.program.proofHash});}catch(error){failed=true;gaps.push({component:component.id,version:node.id,reason:'role-path-not-a-safe-image',details:String(error.message)});}
+  if(failed)continue;catalog.components.push(component);evaluations.push(...pending);
+  for(let i=0;i<nodes.length-1;i++){const a=nodes[i],b=nodes[i+1],evidence=[catalog.evidence.find(e=>e.version===a.id&&e.programProofHash).id,catalog.evidence.find(e=>e.version===b.id&&e.programProofHash).id];if(i===0)evidence.push('initializer-'+hash([initializers[0].version,initializers[0].record.id]));catalog.edges.push({id:'role-preserve-'+hash([component.id,a.id,b.id]),component:component.id,from:a.id,to:b.id,operation:'preserve-layout',status:'source-reviewed',auditGrade:'candidate',evidence,conditions:{fixedOptions:fixed,optionPath,labelFrom:i?label.to:label.from,labelTo:label.to,layout,sourceStateTransportProven:false,layoutProven:false}});}
+ }
+ // Ambiguous physical aliases invalidate every participant, never the later row only.
+ const collisions=new Map(),blocked=new Set();for(const c of catalog.components)for(const [version,contract]of Object.entries(c.contracts)){const path=contract.slots.asset.path,key=version+'\0'+path;if(!collisions.has(key))collisions.set(key,[]);collisions.get(key).push(c.id);}
+ for(const [key,ids]of collisions)if(ids.length>1){ids.forEach(id=>blocked.add(id));const [version,path]=key.split('\0');gaps.push({version,path,components:ids,reason:'physical-role-alias-collision'});}
+ catalog.components=catalog.components.filter(c=>!blocked.has(c.id));catalog.edges=catalog.edges.filter(e=>!blocked.has(e.component));if(catalog.components.length)V.validate(catalog);
+ return result(catalog.components.length?catalog:null,gaps,{mapping,initializers,evaluations:evaluations.filter(e=>!blocked.has(e.component)),summary:{versions:versions.length,components:catalog.components.length,edges:catalog.edges.length,blockedComponents:blocked.size}});
+}
+module.exports={compile};

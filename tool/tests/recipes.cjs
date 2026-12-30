@@ -1,0 +1,61 @@
+'use strict';
+const assert=require('node:assert/strict'),E=require('../src/engine'),V=require('../src/version-chain');
+const codec=E.pngCodec(require('../vendor/pngjs/browser.js').PNG);
+const options={codec,inspect:b=>require('../src/version-contracts').inspectPNG(b,codec)};
+const a='img/a.png',b='img/b.png',c='img/c.png';
+const png=(x,y)=>codec.encode({width:2,height:1,data:Uint8Array.from([x,0,0,x,y,0,0,y])});
+const tree=new E.Tree([[a,png(50,0)],[b,png(0,90)]]);
+const make=(op,props={})=>({width:2,height:1,inputs:op==='merge'?[a,b]:[a],outputs:[{op,path:c,...props}]});
+(async()=>{
+ const hash=await E.treeHash(tree);
+ const run=async(op,props)=>codec.decode((await V.transform(tree,make(op,props),options)).tree.files.get(c));
+ assert.deepEqual([...(await run('merge')).data],[50,0,0,50,90,0,0,90]);
+ assert.deepEqual([...(await run('mask')).data.slice(0,4)],[255,255,255,50]);
+ assert.equal((await run('crop-transparent-right',{targetWidth:1})).width,1);
+ assert.equal((await run('pad-right-zero',{targetWidth:4})).data[15],0);
+ assert.equal((await run('frame-remap',{frames:2,order:[1,0]})).data[4],50);
+ await assert.rejects(run('frame-remap',{frames:3,order:[1]}),/frames/);
+ await assert.rejects(V.transform(tree,{...make('crop-transparent-right',{targetWidth:1}),inputs:[b]},options),/visible-tail/);
+ const r=make('copy');r.outputs.push({op:'fan-out',path:a});
+ const out=await V.transform(tree,r,options);
+ assert.deepEqual(out.tree.files.get(c),tree.files.get(a));
+ r.outputs.push({op:'mask',path:b});
+ await assert.rejects(V.transform(tree,r,options),/collision/);
+ assert.equal(await E.treeHash(tree),hash);
+ const result={tree,report:{warnings:[],journal:[]}},items=new Map([a,b].map(sourcePath=>[sourcePath,{sourcePath,processing:'unconverted'}]));
+ await require('../src/delivery-plan').applyRecipes(V,result,items,[make('merge')],options);
+ assert.deepEqual(items.get(c).sourcePaths,[a,b]);
+ assert(result.report.journal[0].lossyInverse);
+ assert.equal(await E.treeHash(await V.restoreBackup({schemaVersion:1,tree,hash},{expectedHash:hash})),hash);
+ const scaled=(op,targetWidth)=>({inputs:[a],width:512,height:256,scaling:'model-height',outputs:[{op,path:c,targetWidth}]});
+ const input=(width,height)=>codec.encode({width,height,data:new Uint8Array(width*height*4)});
+ const pad=scaled('pad-right-zero',516);
+ for(const h of [128,256,512]){
+  const src=new E.Tree([[a,input(h*2,h)]]);
+  const padded=(await V.transform(src,pad,options)).tree;
+  const bytes=padded.files.get(c);
+  assert.equal(codec.decode(bytes).width,h*516/256);
+  const ready=new E.Tree([[a,bytes]]);
+  assert.deepEqual((await V.transform(ready,pad,options)).tree.files.get(c),bytes);
+  const crop={...scaled('crop-transparent-right',512),width:516};
+  assert.equal(codec.decode((await V.transform(ready,crop,options)).tree.files.get(c)).width,2*h);
+  if(h!==256)await assert.rejects(V.transform(src,{...pad,scaling:'fixed'},options),/fixed-native-height/);
+  const source=new E.Tree([[a,input(2*h,h)],[b,input(2*h,h)]]);
+  for(const op of ['copy','fan-out','merge','mask','frame-remap']){
+   const rule={...scaled(op,op==='mask'?514:undefined),inputs:op==='merge'?[a,b]:[a]};
+   if(op==='frame-remap')Object.assign(rule.outputs[0],{frames:2,order:[0]});
+   const image=codec.decode((await V.transform(source,rule,options)).tree.files.get(c));
+   assert.equal(image.width,op==='mask'?514*h/256:op==='frame-remap'?h:2*h);
+  }
+ }
+ const low=new E.Tree([[a,input(256,128)],[b,input(512,256)]]);
+ await assert.rejects(V.transform(low,scaled('pad-right-zero',513),options),/fractional-tail/);
+ await assert.rejects(V.transform(low,{...scaled('merge'),inputs:[a,b]},options),/mixed-slot/);
+ await assert.rejects(V.transform(low,{...pad,width:513},options),/static-layout/);
+ const claimed={tree:new E.Tree([[a,input(256,128)],[c,input(258,128)]]),report:{journal:[],warnings:[]}};
+ const before=await E.treeHash(claimed.tree);
+ await require('../src/delivery-plan').applyRecipes(V,claimed,new Map([a,c].map(p=>[p,{processing:'unconverted'}])),[{...pad,inputs:[c],outputs:[{path:c,op:'crop-transparent-right',targetWidth:512}],width:516},pad],options);
+ assert.equal(before,await E.treeHash(claimed.tree));
+ assert.equal(claimed.report.warnings[0].code,'destination-already-supplied');
+ console.log('PASS recipes');
+})();

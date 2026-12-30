@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('assert/strict'),crypto=require('crypto'),A=require('../vendor/acorn/acorn.js'),F=require('../tools/literal-foreach-fields.cjs');
+const hash=s=>crypto.createHash('sha256').update(s).digest('hex'),norm=s=>s.replace(/\r\n?/g,'\n').trim();
+function spec(source){const nodes=[];function walk(n){if(!n||typeof n!=='object')return;nodes.push(n);for(const[k,v]of Object.entries(n))if(!['start','end','raw','loc'].includes(k)&&v&&typeof v==='object')Array.isArray(v)?v.forEach(walk):walk(v);}walk(A.parse(source,{ecmaVersion:2025}));const fn=nodes.find(n=>n.type==='ArrowFunctionExpression'),a=nodes.find(n=>n.type==='AssignmentExpression'&&n.left.type==='MemberExpression');return {source,sourcePath:'fixture.js',sourceSha256:hash(source),range:{start:fn.start,end:fn.end},functionHash:hash(norm(source.slice(fn.start,fn.end))),assignment:{start:a.start,end:a.end,sha256:hash(norm(source.slice(a.start,a.end)))}};}
+const run=s=>F.analyze(spec(s)),base='["upper","under_upper"].forEach(slot=>{options[`${slot}_clip`]=options.type?"img/a.png":null;});';let r=run(base),n=0;
+assert(r.matchedTemplate);assert.deepEqual(r.instances.map(v=>v.field),['upper_clip','under_upper_clip']);assert(r.premises.every(p=>!p.verified));assert(!r.sourceInvocationProven&&!r.readyToApply);n++;
+r=run('["a","a"].forEach(slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);assert(r.gaps.some(g=>g.code.includes('collision')));n++;
+r=run('["a","b"].forEach(slot=>{options["fixed"]=null;});');assert(!r.matchedTemplate);n++;
+r=run('items.forEach(slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('[...items].forEach(slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('[1].forEach(slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach((slot,index)=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(async slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{slot="b";options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);assert(r.gaps.some(g=>g.code==='iteration-parameter-written'));n++;
+r=run('["a"].forEach(slot=>{options[`${slot}_clip`]=null;{let slot="b";}});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{options[helper(slot)]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{options["__proto__"]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{options[`${slot}_clip`]=null;eval("slot");});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{options[`${slot}_clip`]=arguments[0];});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{if(options.enabled)options[`${slot}_clip`]=null;});');assert(r.matchedTemplate);assert(!r.sourceInvocationProven);n++;
+r=run('["a"].forEach(slot=>{options[`${slot}_clip`]=null;},other);');assert(!r.matchedTemplate);n++;
+r=run('/* 😀 */'+base);assert(r.matchedTemplate);const s=spec(base);assert.throws(()=>F.analyze({...s,sourceSha256:'0'.repeat(64)}),/source-binding/);assert.throws(()=>F.analyze({...s,maxNodes:1}),/budget/);n++;
+r=run('["a"].forEach?.(slot=>{options[`${slot}_clip`]=null;});');assert(!r.matchedTemplate);n++;
+r=run('["a"].forEach(slot=>{(()=>{options[`${slot}_clip`]=null;})();});');assert(!r.matchedTemplate);assert(r.gaps.some(g=>g.code==='assignment-callback-owner-unresolved'));n++;
+console.log('literal foreach fields: '+n+' groups passed');

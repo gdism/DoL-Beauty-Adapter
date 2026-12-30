@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),Zip=require('../vendor/jszip/jszip.min.js'),N=require('../tools/native-host.cjs');
+(async()=>{let count=0;const root=path.join(__dirname,'../reports');fs.mkdirSync(root,{recursive:true});const out=fs.mkdtempSync(path.join(root,'native-host-test-')),file=path.join(out,'original.zip'),html='window.modDataValueZipList = ["old"];',zip=new Zip();zip.file('game.html',html);const bytes=await zip.generateAsync({type:'nodebuffer'});fs.writeFileSync(file,bytes);
+ const bindings={archiveSha256:N.hash(bytes),htmlSha256:N.hash(html)};assert.equal((await N.original(file,bindings)).name,'game.html');count++;
+ await assert.rejects(N.original(file,{...bindings,archiveSha256:'0'.repeat(64)}),/archive-mismatch/);await assert.rejects(N.original(file,{...bindings,htmlSha256:'0'.repeat(64)}),/html-not-unique/);count++;
+ zip.file('duplicate.html',html);const duplicate=await zip.generateAsync({type:'nodebuffer'});fs.writeFileSync(file,duplicate);await assert.rejects(N.original(file,{...bindings,archiveSha256:N.hash(duplicate)}),/html-not-unique/);count++;
+ assert.equal(N.inject(html,Buffer.from('new')),'window.modDataValueZipList = ["old","bmV3"];');assert.throws(()=>N.inject(html+html,Buffer.from('new')),/not-unique/);assert.throws(()=>N.inject('window.modDataValueZipList=[1];',Buffer.from('new')),/invalid/);count++;
+ await assert.rejects(N.withHost({output:out}),/already-exists/);await assert.rejects(N.withHost({output:path.join(out,'new'),channel:'custom'}),/channel-unsupported/);assert(!fs.existsSync(path.join(out,'new')));count++;
+ assert.deepEqual(N.additionalMods(),[]);assert.equal(N.additionalMods([{file,sha256:N.hash(duplicate)}])[0].sha256,N.hash(duplicate));count++;
+ for(const input of [null,{},[{}],[{file:'relative.zip',sha256:N.hash(duplicate)}],[{file,sha256:'0'.repeat(64)}],[{file,sha256:N.hash(duplicate),extra:true}],[{file,sha256:N.hash(duplicate)},{file,sha256:N.hash(duplicate)}]])assert.throws(()=>N.additionalMods(input));count++;
+ console.log('PASS '+count+' isolated native host input groups; no browser launched');
+})().catch(e=>{console.error(e);process.exitCode=1;});

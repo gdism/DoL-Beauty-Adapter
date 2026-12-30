@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('assert/strict'),F=require('../tools/filter-data.cjs');let groups=0;
+let f=F.factory('function empty(){ return {enabled:false,gain:2,label:"x",missing:null}; }');assert.deepEqual(f.expected,{enabled:false,gain:2,label:'x',missing:null});assert.equal(f.template,'fresh-scalar-object-literal-v1');groups++;
+for(const s of ['function f(){ return other; }','function f(x){return {};}','function f(){return {get x(){return 1;}};}','function f(){return {...other};}','function f(){return {constructor:1};}','function f(){return {}; sideEffect();}'])assert.throws(()=>F.factory(s));groups++;
+assert.throws(()=>F.merge('function mergeLayerData(target, source){target.x=source.x;return target;}'),/source-unreviewed/);groups++;
+assert.deepEqual(F.referenceMerge({brightness:.25,contrast:2,blend:'a'},{brightness:.5,contrast:.5,blend:'b'}),{brightness:.75,contrast:1,blend:'a'});assert.deepEqual(F.referenceMerge({blend:'a'},{blend:'b'},true),{blend:'b'});groups++;
+assert.deepEqual(F.referenceMerge({brightness:0,contrast:0},{brightness:1,contrast:3}),{brightness:1,contrast:0});assert.deepEqual(F.referenceMerge({},{brightness:-.5,enabled:false,extra:null}),{brightness:-.5,enabled:false,extra:null});groups++;
+let target={brightness:1},source={brightness:2},before=JSON.stringify([target,source]);F.referenceMerge(target,source);assert.equal(JSON.stringify([target,source]),before);assert.throws(()=>F.referenceMerge(target,target),/alias/);groups++;
+for(const data of [{brightness:{adjustments:[0]}},{contrast:null},{x:Infinity},{x:NaN},{x:undefined},{x:()=>1},[],new Date()])assert.throws(()=>F.scalarMap(data));groups++;
+let invoked=false;const getter={get brightness(){invoked=true;return 1;}};assert.throws(()=>F.scalarMap(getter),/data-property/);assert.equal(invoked,false);groups++;
+for(const key of ['__proto__','prototype','constructor']){const input=Object.fromEntries([[key,'x']]);assert.throws(()=>F.scalarMap(input),/key-unreviewed/);}assert.throws(()=>F.scalarMap({[Symbol('x')]:1}));groups++;
+for(const key of ['toString','valueOf','hasOwnProperty'])assert.throws(()=>F.scalarMap({[key]:'x'}),/key-unreviewed/);assert.deepEqual(F.referenceMerge({contrast:2},Object.freeze({contrast:.5})),{contrast:1});assert.throws(()=>F.referenceMerge(Object.freeze({contrast:2}),{contrast:.5}),/mutable-target/);groups++;
+assert.throws(()=>F.referenceMerge({contrast:Number.MAX_VALUE},{contrast:2}),/scalar/);assert.throws(()=>F.referenceMerge({},{},1),/boolean/);groups++;
+assert.equal(F.cases().length,72);assert.equal(new Set(F.cases().map(c=>c.id)).size,72);assert(F.cases().some(c=>c.overwrite)&&F.cases().some(c=>!c.overwrite));assert(F.cloneCases().some(c=>Array.isArray(c))&&F.cloneCases().some(c=>c===null));groups++;
+globalThis.__filterExecuted=false;assert.throws(()=>F.factory('function f(){globalThis.__filterExecuted=true;return {};}'));assert.equal(globalThis.__filterExecuted,false);delete globalThis.__filterExecuted;groups++;
+console.log('PASS filter data',groups,'groups; scalar domain only, no image or closure grant');

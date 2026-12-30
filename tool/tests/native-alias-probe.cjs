@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('assert/strict'),P=require('../tools/native-alias-probe.cjs');let count=0;
+const env={console:{warn(){},error(){}},document:{createElement:()=>({querySelectorAll:()=>[]})},SugarCube:{Wikifier:function(){}}};
+const saved=Object.getOwnPropertyDescriptors(env.console);P.invoke('original',env);assert.deepEqual(Object.getOwnPropertyDescriptors(env.console),saved);count++;
+assert.deepEqual(P.nativeLayout(256,128,true,256),{width:512,height:256,imageSmoothingEnabled:false});assert.deepEqual(P.nativeLayout(256,128,false,256),{width:256,height:128,imageSmoothingEnabled:false});assert.throws(()=>P.nativeLayout(255,256,true,128),/outside-budget/);assert.throws(()=>P.nativeLayout(256,128,'true',256),/invalid/);count++;
+env.SugarCube.Wikifier=function(){env.console.warn('Something went wrong',Error('swallowed'));};assert.throws(()=>P.invoke('original',env),/native-macro-diagnostic/);assert.deepEqual(Object.getOwnPropertyDescriptors(env.console),saved);count++;
+env.SugarCube.Wikifier=function(){throw Error('direct');};assert.throws(()=>P.invoke('original',env),/direct/);assert.deepEqual(Object.getOwnPropertyDescriptors(env.console),saved);count++;
+env.SugarCube.Wikifier=function(output){output.querySelectorAll=()=>[{textContent:'missing macro'}];};assert.throws(()=>P.invoke('original',env),/native-macro-diagnostic/);count++;
+(async()=>{const original={nested:true},vars={value:original},temps={old:original},vd=Object.getOwnPropertyDescriptors(vars),td=Object.getOwnPropertyDescriptors(temps);
+ await P.withState(vars,temps,{value:{nested:false},newKey:'x'},async()=>{assert.notEqual(vars.value,original);vars.value.nested='changed';temps.added=1;temps.old=2;});assert.deepEqual(Object.getOwnPropertyDescriptors(vars),vd);assert.deepEqual(Object.getOwnPropertyDescriptors(temps),td);count++;
+ await assert.rejects(P.withState(vars,temps,{value:'new'},async()=>{temps.added=1;throw Error('failure');}),/failure/);assert.deepEqual(Object.getOwnPropertyDescriptors(vars),vd);assert.deepEqual(Object.getOwnPropertyDescriptors(temps),td);count++;
+ const getter={get value(){throw Error('must not read');}};await assert.rejects(P.withState(getter,temps,{value:'new'},()=>{}),/unsafe-native-state/);await assert.rejects(P.withState(vars,temps,JSON.parse('{"__proto__":{}}'),()=>{}),/unsafe-native-state/);count++;
+ assert.deepEqual(P.maskPaths(['img/a.png',{path:'img/b.png',convert:true}]),['img/a.png','img/b.png']);assert.deepEqual(P.maskPaths(null),[]);assert.throws(()=>P.maskPaths([{unknown:true}]),/unknown-native-mask/);count++;
+ console.log('PASS '+count+' native macro diagnostics and state restoration groups');
+})().catch(e=>{console.error(e);process.exitCode=1;});

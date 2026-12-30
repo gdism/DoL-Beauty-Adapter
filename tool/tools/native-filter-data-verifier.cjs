@@ -1,0 +1,70 @@
+/* Fixed auxiliary data controls in an isolated original host; no image admission. */
+'use strict';
+const fs=require('fs'),path=require('path'),S=require('./source-contracts.cjs'),N=require('./native-host.cjs'),F=require('./filter-data.cjs'),C=require('./clone-contract.cjs'),D=require('./plain-data.cjs'),M=require('./colour-map-contract.cjs');
+const fresh=new WeakMap(),read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
+const implementation=()=>Object.fromEntries(['tools/native-filter-data-verifier.cjs','tools/filter-data.cjs','tools/state-snapshot.cjs','tools/clone-contract.cjs','tools/plain-data.cjs','tools/filter-producers.cjs','tools/colour-map-contract.cjs','tools/native-host.cjs','tools/source-contracts.cjs','vendor/acorn/acorn.js'].map(f=>[f,S.hash(fs.readFileSync(path.resolve(__dirname,'..',f)))]));
+function checkData(result,expectedFactory){
+ const expected=F.cases(),fixtures=F.cloneCases();if(!Array.isArray(result?.controls)||!Array.isArray(result?.clones)||result.controls.length!==expected.length||result.clones.length!==fixtures.length||result.stateRestored!==true)throw Error('filter-native-controls-incomplete');
+ for(let i=0;i<expected.length;i++){const e=expected[i],c=result.controls[i];if(c.id!==e.id||c.actual!==JSON.stringify(e.expected)||c.sourceBefore!==JSON.stringify(e.source)||c.sourceAfter!==c.sourceBefore||c.returnedTarget!==true)throw Error('filter-native-scalar-control-failed:'+e.id);}
+ for(let i=0;i<fixtures.length;i++){const c=result.clones[i],expected=JSON.stringify(fixtures[i]);if(c.before!==expected||c.after!==expected||c.output!==expected||c.detached!==true)throw Error('filter-native-clone-control-failed:'+i);}
+ const plain=C.cases();if(!Array.isArray(result.plainClones)||result.plainClones.length!==plain.length)throw Error('filter-native-plain-controls-incomplete');
+ for(let i=0;i<plain.length;i++){const expected=D.inspect(plain[i].value),c=result.plainClones[i];if(c.id!==plain[i].id||c.before!==expected.signature||c.after!==expected.signature||c.output!==expected.signature||c.sourceIdentityStable!==true||c.equalData!==true||c.detachedOwnGraph!==true||c.sourceVisits!==expected.visits||c.outputVisits!==expected.visits)throw Error('filter-native-plain-control-failed:'+i);}
+ if(result.factory?.before!==JSON.stringify(expectedFactory)||result.factory.secondBefore!==result.factory.before||result.factory.secondAfter!==result.factory.before||result.factory.distinct!==true)throw Error('filter-native-factory-not-fresh');
+ if(typeof result.gradient?.before!=='string'||typeof result.gradient?.after!=='string'||result.gradient.before===result.gradient.after||result.gradient.sharedAdjustments!==true)throw Error('filter-native-gradient-boundary-not-observed');
+ return true;
+}
+function checkResult(result,projection,html,producerProjection=null){
+ if(F.factory(result.sources.factory).functionAstSha256!==projection.functions.emptyLayerFilter.functionAstSha256||F.merge(result.sources.merge).functionAstSha256!==projection.functions.mergeLayerData.functionAstSha256)throw Error('filter-native-function-mismatch');
+ if(!result.sources.clone||result.sources.clone.includes('[native code]')||!html.includes(result.sources.clone))throw Error('filter-native-clone-source-not-in-original-html');
+ C.bind(result.sources.clone);
+ if(producerProjection){if(!result.sources.mapBuilder||!html.includes(result.sources.mapBuilder)||M.bind(result.sources.mapBuilder).functionAstSha256!==producerProjection.helper.astSha256)throw Error('filter-native-map-builder-mismatch');M.checkObservations(result.producerData,producerProjection);}
+ return checkData(result,projection.functions.emptyLayerFilter.expected);
+}
+async function verify(spec,output){
+ if(fs.existsSync(output))throw Error('filter-native-output-exists');for(const key of ['sourceIndex','scanConfig','build','playwright'])if(typeof spec[key]!=='string')throw Error('filter-native-input-required:'+key);
+ if(spec.producerChecks!==undefined&&typeof spec.producerChecks!=='boolean')throw Error('filter-native-producer-flag-boolean-required');
+ const index=read(spec.sourceIndex),scan=read(spec.scanConfig),targets=spec.targets||index.versions.map(v=>v.id);if(!Array.isArray(targets)||!targets.length||new Set(targets).size!==targets.length)throw Error('filter-native-targets-invalid');
+ const ledger=new Map(),track=file=>{const hash=S.hash(fs.readFileSync(file));if(ledger.has(file)&&ledger.get(file)!==hash)throw Error('filter-native-input-changed');ledger.set(file,hash);return hash;};[spec.sourceIndex,spec.scanConfig,spec.build].forEach(track);
+ const impl=implementation(),report={kind:'fresh-native-filter-data-observations',status:'running',implementation:impl,buildSha256:track(spec.build),producerChecks:spec.producerChecks===true,targets:[],scope:'scalar filter maps, fresh literal filters, bounded clone controls and a conditional guarded plain-data template; optional literal-derived built-in map checkpoint; explicit gradient alias counterexample; no complete clone/global closure or image/full-pack acceptance',defaultAdmissionChanged:false};
+ fs.mkdirSync(output,{recursive:true});const save=()=>fs.writeFileSync(path.join(output,'filter-data.json'),JSON.stringify(report,null,2)+'\n');save();
+ try{for(const [i,target]of targets.entries()){
+  const version=index.versions.find(v=>v.id===target),cfg=scan.versions.find(v=>v.id===target);if(!version||!cfg||version.archiveSha256!==cfg.archiveSha256)throw Error('filter-native-version-mismatch');
+  if(track(cfg.archive)!==version.archiveSha256)throw Error('filter-native-archive-mismatch');
+  const modules=version.modules.filter(m=>m.sourcePath==='game/03-JavaScript/00-libs/renderer.js');if(modules.length!==1)throw Error('filter-native-renderer-not-unique');const module=modules[0],sourceRoot=path.dirname(path.resolve(spec.sourceIndex));if(typeof module.file!=='string'||path.isAbsolute(module.file)||module.file.split(/[\\/]/).includes('..'))throw Error('filter-native-source-reference-unsafe');const file=path.resolve(sourceRoot,module.file);if(!file.startsWith(sourceRoot+path.sep)||fs.lstatSync(file).isSymbolicLink()||track(file)!==module.sha256)throw Error('filter-native-module-mismatch');
+  const projection=F.extractModule(fs.readFileSync(file,'utf8')),original=await N.original(cfg.archive,{archiveSha256:version.archiveSha256,htmlSha256:version.buildArtifactSha256}),row={version:target,status:'running',projection};report.targets.push(row);save();
+  let producerProjection=null;if(spec.producerChecks){const modules=version.modules.filter(m=>m.sourcePath==='game/04-Variables/colours.js');if(modules.length!==1)throw Error('filter-native-colour-module-not-unique');const m=modules[0];if(typeof m.file!=='string'||path.isAbsolute(m.file)||m.file.split(/[\\/]/).includes('..'))throw Error('filter-native-source-reference-unsafe');const p=path.resolve(sourceRoot,m.file);if(!p.startsWith(sourceRoot+path.sep)||fs.lstatSync(p).isSymbolicLink()||track(p)!==m.sha256)throw Error('filter-native-colour-module-mismatch');const text=fs.readFileSync(p,'utf8');if(text.length!==m.length)throw Error('filter-native-colour-module-length-mismatch');producerProjection=M.compile(text);row.producerProjection=producerProjection;save();}
+  const observed=await N.withHost({archive:cfg.archive,archiveSha256:version.archiveSha256,htmlSha256:version.buildArtifactSha256,build:spec.build,playwright:spec.playwright,output:path.join(output,'h'+i)},async page=>{
+   await N.startGame(page,!!original.zip.file('img/misc/banner.png'));
+   await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'state-snapshot.cjs'),'utf8')});
+   await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'plain-data.cjs'),'utf8')});
+   await page.addScriptTag({content:'window.DBMPlainDataCases='+C.cases.toString()+';'});
+   return page.evaluate(({cases,fixtures,producerProjection})=>{
+    const snapshot=DBMStateSnapshot.create(),before=snapshot(V,T),bridge='__DBMFilterCloneBridge';if(Object.hasOwn(window,bridge))throw Error('filter-clone-bridge-conflict');
+    let nativeClone;try{const output=document.createElement('div');new SugarCube.Wikifier(output,'<<run window.__DBMFilterCloneBridge = clone>>');if(output.querySelector('.error'))throw Error('filter-native-clone-macro-error:'+output.textContent);nativeClone=window[bridge];if(typeof nativeClone!=='function')throw Error('filter-native-clone-unavailable');}finally{delete window[bridge];}
+    if(before!==snapshot(V,T))throw Error('filter-clone-bridge-mutated-state');
+    const sources={factory:Function.prototype.toString.call(Renderer.emptyLayerFilter),merge:Function.prototype.toString.call(Renderer.mergeLayerData),clone:Function.prototype.toString.call(nativeClone)},controls=[],clones=[];
+    for(const c of cases){const target=JSON.parse(JSON.stringify(c.target)),source=JSON.parse(JSON.stringify(c.source)),sourceBefore=JSON.stringify(source),returned=Renderer.mergeLayerData(target,source,c.overwrite);controls.push({id:c.id,actual:JSON.stringify(target),sourceBefore,sourceAfter:JSON.stringify(source),returnedTarget:returned===target});}
+    function detached(a,b){if(a===null||typeof a!=='object')return true;if(a===b||b===null||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&detached(a[k],b[k]));}
+    for(const fixture of fixtures){const source=JSON.parse(JSON.stringify(fixture)),before=JSON.stringify(source),output=nativeClone(source);clones.push({before,after:JSON.stringify(source),output:JSON.stringify(output),detached:detached(source,output)});}
+    const plainClones=[];for(const {id,value}of DBMPlainDataCases()){const sourceSnapshot=DBMStateSnapshot.create(),identityBefore=sourceSnapshot(value),before=DBMPlainData.inspect(value).signature,output=nativeClone(value),check=DBMPlainData.checkClone(value,output);plainClones.push({id,before,after:DBMPlainData.inspect(value).signature,output:DBMPlainData.inspect(output).signature,sourceIdentityStable:sourceSnapshot(value)===identityBefore,...check});}
+    let producerData=null;if(producerProjection){
+     sources.mapBuilder=Function.prototype.toString.call(window.buildColourMap);
+     const own=(object,key)=>{const d=Object.getOwnPropertyDescriptor(object,key);if(!d||!Object.hasOwn(d,'value'))throw Error('filter-producer-own-value-required:'+key);return d.value;},colours=own(setup,'colours');
+     const controls=[];for(const c of producerProjection.controls){const value=c.path.reduce((o,key)=>own(o,key),colours),sourceSnapshot=DBMStateSnapshot.create(),before=sourceSnapshot(value),signature=DBMPlainData.inspect(value).signature,cloned=nativeClone(value),check=DBMPlainData.checkClone(value,cloned);controls.push({id:c.id,signature,sourceStable:before===sourceSnapshot(value),...check});}
+     const maps=producerProjection.maps.map(m=>({category:m.category,extraKeys:Object.keys(own(colours,m.category+'_map')).filter(k=>!m.expectedKeys.includes(k)).sort()}));producerData={controls,maps,scope:'known literal-derived data and cloned own graph at this native checkpoint; extra keys, custom producers and later writes excluded'};
+    }
+    const a=Renderer.emptyLayerFilter(),b=Renderer.emptyLayerFilter(),factory={before:JSON.stringify(a),secondBefore:JSON.stringify(b),distinct:a!==b};a.brightness=99;factory.secondAfter=JSON.stringify(b);
+    const target={brightness:.25},source={brightness:{adjustments:[.1,[.4,.2]]}},gradientBefore=JSON.stringify(source);Renderer.mergeLayerData(target,source,true);const gradient={before:gradientBefore,after:JSON.stringify(source),sharedAdjustments:target.brightness.adjustments===source.brightness.adjustments};
+    return {sources,controls,clones,plainClones,producerData,factory,gradient,stateRestored:before===snapshot(V,T),stateScope:'own descriptors and identity graph with Map/Set/Date/buffer slots; no DOM or private-field proof'};
+   },{cases:F.cases().map(({expected,...input})=>input),fixtures:F.cloneCases(),producerProjection});
+  });
+  row.observationBeforeValidation=observed.result;row.hostReceipt=observed.receipt;save();checkResult(observed.result,projection,original.bytes.toString('utf8'),producerProjection);
+  Object.assign(row,{status:'passed-scoped-native-data-observations',plainCloneContract:C.bind(observed.result.sources.clone),result:observed.result,liveSourceHashes:Object.fromEntries(Object.entries(observed.result.sources).map(([k,v])=>[k,S.hash(v)]))});delete row.observationBeforeValidation;save();console.log(JSON.stringify({version:target,scalarControls:observed.result.controls.length,cloneControls:observed.result.clones.length,plainCloneControls:observed.result.plainClones.length,producerControls:observed.result.producerData?.controls.length||0,gradientSourceMutation:true}));
+ }
+ for(const [file,hash]of ledger)if(S.hash(fs.readFileSync(file))!==hash)throw Error('filter-native-input-changed:'+file);if(S.hash(implementation())!==S.hash(impl))throw Error('filter-native-implementation-changed');
+ report.status='passed-scoped-native-data-observations';report.inputLedger=[...ledger].map(([file,sha256])=>({kind:'filter-data-input',path:file,sha256}));save();fresh.set(report,S.hash(report));return report;
+ }catch(error){report.status='failed';report.error=String(error.stack||error);save();throw error;}
+}
+function isFresh(report){const digest=report&&fresh.get(report);return typeof digest==='string'&&digest===S.hash(report);}
+module.exports={verify,checkResult,checkData,isFresh,implementation};
+if(require.main===module){const args=process.argv.slice(2);if(args.length!==4||args[0]!=='--input'||args[2]!=='--output')throw Error('usage: node native-filter-data-verifier.cjs --input spec.json --output new-directory');const file=path.resolve(args[1]),spec=read(file);for(const key of ['sourceIndex','scanConfig','build','playwright'])spec[key]=path.resolve(path.dirname(file),spec[key]);verify(spec,path.resolve(args[3])).catch(e=>{console.error(e);process.exitCode=1;});}

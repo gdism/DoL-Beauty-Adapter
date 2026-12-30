@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),cp=require('child_process'),A=require('../tools/rule-audit.cjs');
+const root=path.resolve(__dirname,'../reports/test-runs');fs.mkdirSync(root,{recursive:true});const out=fs.mkdtempSync(path.join(root,'base-audit-')),spec=path.join(out,'spec.json'),manifest=path.join(out,'manifest.json');fs.writeFileSync(spec,'{}');let groups=0;
+const input={schemaVersion:1,catalogs:[{label:'default',role:'default',path:path.resolve(__dirname,'../versions/schema-chain/body-core.json')}],staticVerifications:[{label:'source identity',adapter:'external-runner',catalogLabel:'default',manifest:spec}]};
+(async()=>{
+ for(const report of [{},{kind:'fresh-base-identity-static-scopes',status:'passed-scoped-base-identity-static',candidateSha256:'fake',proofs:[]}])assert.throws(()=>A.attachFreshBaseIdentity({records:[]},'fake',report,'stored'),/fresh-base-identity-execution-required/);groups++;
+ fs.writeFileSync(manifest,JSON.stringify(input));assert.throws(()=>A.main(manifest,path.join(out,'direct')),/static-verifications-require-fixed/);assert.equal(fs.existsSync(path.join(out,'direct')),false);groups++;
+ const blocked=await A.mainWithNative(manifest,path.join(out,'blocked'));assert.equal(blocked.summary.evidenceFailures,1);assert.equal(blocked.summary.freshBaseIdentityStaticRules,0);assert.equal(blocked.summary.staticPromotionImplemented,false);assert(blocked.errors[0].error.includes('unsupported-fixed-static'));assert(blocked.records.every(r=>r.highestScopedLevel==='candidate'));groups++;
+ input.staticVerifications[0].adapter='base-identity';fs.writeFileSync(manifest,JSON.stringify(input));const required=await A.mainWithNative(manifest,path.join(out,'required'));assert.equal(required.summary.evidenceFailures,1);assert(required.errors[0].error.includes('base-identity-input-required'));assert.equal(required.summary.freshBaseIdentityStaticRuns,0);groups++;
+ const child=cp.spawnSync(process.execPath,[path.resolve(__dirname,'../tools/rule-audit.cjs'),'--manifest',manifest,'--output',path.join(out,'cli')],{encoding:'utf8'});assert.equal(child.status,2);assert.equal(JSON.parse(fs.readFileSync(path.join(out,'cli/summary.json'))).freshBaseIdentityStaticRules,0);groups++;
+ input.staticVerifications.push({...input.staticVerifications[0]});fs.writeFileSync(manifest,JSON.stringify(input));await assert.rejects(A.mainWithNative(manifest,path.join(out,'duplicate')),/duplicate-static-catalog/);assert.equal(fs.existsSync(path.join(out,'duplicate')),false);groups++;
+ console.log('PASS base static audit',groups,'groups; unexecuted reports and unknown runners cannot promote rules');
+})().catch(e=>{console.error(e);process.exitCode=1;});

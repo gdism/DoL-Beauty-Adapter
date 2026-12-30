@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 1,
+  "id": "body-hold-produced-path-family-v1",
+  "versions": [
+    "v0.5.8.9-2.0.1a-0222",
+    "v0.5.8.10-3.0.3a-0301",
+    "v0.5.8.10-3.1.3a-0401",
+    "v0.5.10.12-1.0.7a-0625",
+    "v0.5.10.12-1.0.8a-0628",
+    "v0.5.11.9-1.0.0a-0815",
+    "v0.5.12.13-1.0.1a-1004",
+    "v0.5.12.13-1.0.1a-1004.1"
+  ],
+  "evidence": [
+    {
+      "id": "produced-reader-fdd60f31d827e3cc5e3c0693eb66ce66b176d4e08b4f161f0f28e48136d7a26a",
+      "version": "v0.5.8.9-2.0.1a-0222",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "d70af62673186b32ad2070a39e9ee51d09f5e3b2862ca63fe76a19655b253069",
+      "recordHash": "6cd3a4ea067ea8aa3b46fb5342ca73204a857e2403f265492f292664179a4657",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-24d4223fdc24d52f23a8232069c4b2d461a5279ad07faed08c56cba329a20500",
+      "version": "v0.5.8.10-3.0.3a-0301",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "19f722907e9edd576f55f4e710a06f3eb36a2afa9cd2435c479893900a6caf43",
+      "recordHash": "309e7000d4097d4547811f210b73dc29119e5a2a1f621cf51c904adfd577e9b8",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-452bf162348793e7473fad1ce3dbb7ee15afdae2cb92195bccf51c97b9ae4f80",
+      "version": "v0.5.8.10-3.1.3a-0401",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "19f722907e9edd576f55f4e710a06f3eb36a2afa9cd2435c479893900a6caf43",
+      "recordHash": "9e2465a133001df3c5e81653a0e7f5327aaa0370f164a7e8703268190f579a50",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-c0370f5ac0d82cac2b5d0246cc7781de07cd81ea94eeac175f9e78b0f486b3b6",
+      "version": "v0.5.10.12-1.0.7a-0625",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "12f9a474439ded2cc3794e71616fb4ed5f2bc1716aa2c7ecaef5283b91f480c1",
+      "recordHash": "0613ff502497f56c0d0ad02bc6c3e41a239fe8fe97d644d490515a7b3a672635",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-92a1aac930f17e1587f51973640989346157ed41c3e1872b98cf680ebbce12f3",
+      "version": "v0.5.10.12-1.0.8a-0628",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "12f9a474439ded2cc3794e71616fb4ed5f2bc1716aa2c7ecaef5283b91f480c1",
+      "recordHash": "392e306f7d549a3a920cb80ce1f7acd1690fcbeee901af902693e2beb80714ee",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-7b6c4f483d8693a6665180f009cc726eae6c2877a371ad920d7371f70701e9bc",
+      "version": "v0.5.11.9-1.0.0a-0815",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "df5072bbf5652191e9e62c54c4b455b9a0eceb94ae33e188783b04b24499ad45",
+      "recordHash": "dafdf2a90e232ae690c45d470e98b20fcf2d0717b74871bc580a2501b96d0194",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-153169c6efd3618a5a96fe8303c5d5ead70ccf1512e47febce6e23f3c07c4a23",
+      "version": "v0.5.12.13-1.0.1a-1004",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "ee34d1e5c6d015bc596ec58611ea8c2ec50c414adacb713eb90496e83c1ef586",
+      "recordHash": "440942eaf9e5627dda41196b356a352c4fe57137fcb721066f60cb3a6aa03ceb",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    },
+    {
+      "id": "produced-reader-3d51379fe4891b99740144c8aa2e0016f9c11c4b945eb3624483a511975d1bb0",
+      "version": "v0.5.12.13-1.0.1a-1004.1",
+      "source": "game/04-Variables/canvasmodel-main.js",
+      "sourceSha256": "ee34d1e5c6d015bc596ec58611ea8c2ec50c414adacb713eb90496e83c1ef586",
+      "recordHash": "40b09fb1deb86ea9c893539fe92f0b216c08a8897f5490fba02a18f5d7959578",
+      "scope": "source-bound candidate; full private evidence retained separately; appearance unverified"
+    }
+  ],
+  "components": [
+    {
+      "id": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "contracts": {
+        "v0.5.8.9-2.0.1a-0222": {
+          "slots": {
+            "asset": {
+              "path": "img/body/rightarmhold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.8.10-3.0.3a-0301": {
+          "slots": {
+            "asset": {
+              "path": "img/body/rightarmhold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.8.10-3.1.3a-0401": {
+          "slots": {
+            "asset": {
+              "path": "img/body/rightarmhold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.10.12-1.0.7a-0625": {
+          "slots": {
+            "asset": {
+              "path": "img/body/right-arm-hold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.10.12-1.0.8a-0628": {
+          "slots": {
+            "asset": {
+              "path": "img/body/right-arm-hold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.11.9-1.0.0a-0815": {
+          "slots": {
+            "asset": {
+              "path": "img/body/right-arm-hold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.12.13-1.0.1a-1004": {
+          "slots": {
+            "asset": {
+              "path": "img/body/right-arm-hold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        },
+        "v0.5.12.13-1.0.1a-1004.1": {
+          "slots": {
+            "asset": {
+              "path": "img/body/right-arm-hold.png",
+              "width": 512,
+              "height": 256,
+              "format": "PNG",
+              "animated": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "produced-preserve-603d07f6edfbd6f187b70e1075f92a5317ffea9cb99fb34504aaacc1d2c8591b",
+      "component": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "from": "v0.5.8.9-2.0.1a-0222",
+      "to": "v0.5.8.10-3.0.3a-0301",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "auditGrade": "candidate",
+      "template": {
+        "id": "conditional-produced-identical-path-v1",
+        "version": 1,
+        "implementationSha256": "9e9fb55772ae49dc6adffca4db9332199d05ddb22bef5710491721cec8ac0ef3"
+      },
+      "conditions": {
+        "selectedOptions": {
+          "arm_right": "hold",
+          "mannequin": false
+        },
+        "producerField": "handheld_position",
+        "identicalOriginalBytes": true,
+        "originalContainerProof": [
+          "first-iend-prefix-only",
+          "first-iend-prefix-only"
+        ],
+        "originalRuntimeLoaderProofRequired": true,
+        "artistInput": "strict-static-png",
+        "sourceStateTransportProven": false,
+        "allNaturalStatesProven": false,
+        "targetNativeRendering": true
+      },
+      "evidence": [
+        "produced-reader-fdd60f31d827e3cc5e3c0693eb66ce66b176d4e08b4f161f0f28e48136d7a26a",
+        "produced-reader-24d4223fdc24d52f23a8232069c4b2d461a5279ad07faed08c56cba329a20500"
+      ]
+    },
+    {
+      "id": "produced-preserve-05d9e92309962edfdada87ca59b995b64654573404e03f6263a7bf588c42e8fa",
+      "component": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "from": "v0.5.8.10-3.0.3a-0301",
+      "to": "v0.5.8.10-3.1.3a-0401",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "auditGrade": "candidate",
+      "template": {
+        "id": "conditional-produced-identical-path-v1",
+        "version": 1,
+        "implementationSha256": "9e9fb55772ae49dc6adffca4db9332199d05ddb22bef5710491721cec8ac0ef3"
+      },
+      "conditions": {
+        "selectedOptions": {
+          "arm_right": "hold",
+          "mannequin": false
+        },
+        "producerField": "handheld_position",
+        "identicalOriginalBytes": true,
+        "originalContainerProof": [
+          "first-iend-prefix-only",
+          "first-iend-prefix-only"
+        ],
+        "originalRuntimeLoaderProofRequired": true,
+        "artistInput": "strict-static-png",
+        "sourceStateTransportProven": false,
+        "allNaturalStatesProven": false,
+        "targetNativeRendering": true
+      },
+      "evidence": [
+        "produced-reader-24d4223fdc24d52f23a8232069c4b2d461a5279ad07faed08c56cba329a20500",
+        "produced-reader-452bf162348793e7473fad1ce3dbb7ee15afdae2cb92195bccf51c97b9ae4f80"
+      ]
+    },
+    {
+      "id": "produced-preserve-40f9be3a0be83480ac1494ff7e831be646b1b1cdfee44e6bf93822adcee1cbb6",
+      "component": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "from": "v0.5.10.12-1.0.7a-0625",
+      "to": "v0.5.10.12-1.0.8a-0628",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "auditGrade": "candidate",
+      "template": {
+        "id": "conditional-produced-identical-path-v1",
+        "version": 1,
+        "implementationSha256": "9e9fb55772ae49dc6adffca4db9332199d05ddb22bef5710491721cec8ac0ef3"
+      },
+      "conditions": {
+        "selectedOptions": {
+          "arm_right": "hold",
+          "mannequin": false
+        },
+        "producerField": "handheld_position",
+        "identicalOriginalBytes": true,
+        "originalContainerProof": [
+          "strict-static-png",
+          "strict-static-png"
+        ],
+        "originalRuntimeLoaderProofRequired": true,
+        "artistInput": "strict-static-png",
+        "sourceStateTransportProven": false,
+        "allNaturalStatesProven": false,
+        "targetNativeRendering": true
+      },
+      "evidence": [
+        "produced-reader-c0370f5ac0d82cac2b5d0246cc7781de07cd81ea94eeac175f9e78b0f486b3b6",
+        "produced-reader-92a1aac930f17e1587f51973640989346157ed41c3e1872b98cf680ebbce12f3"
+      ]
+    },
+    {
+      "id": "produced-preserve-13c79e4c0afe58425472344e64d7cf59369ad62d7a758ce471feae0dfbc09f64",
+      "component": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "from": "v0.5.11.9-1.0.0a-0815",
+      "to": "v0.5.12.13-1.0.1a-1004",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "auditGrade": "candidate",
+      "template": {
+        "id": "conditional-produced-identical-path-v1",
+        "version": 1,
+        "implementationSha256": "9e9fb55772ae49dc6adffca4db9332199d05ddb22bef5710491721cec8ac0ef3"
+      },
+      "conditions": {
+        "selectedOptions": {
+          "arm_right": "hold",
+          "mannequin": false
+        },
+        "producerField": "handheld_position",
+        "identicalOriginalBytes": true,
+        "originalContainerProof": [
+          "first-iend-prefix-only",
+          "first-iend-prefix-only"
+        ],
+        "originalRuntimeLoaderProofRequired": true,
+        "artistInput": "strict-static-png",
+        "sourceStateTransportProven": false,
+        "allNaturalStatesProven": false,
+        "targetNativeRendering": true
+      },
+      "evidence": [
+        "produced-reader-7b6c4f483d8693a6665180f009cc726eae6c2877a371ad920d7371f70701e9bc",
+        "produced-reader-153169c6efd3618a5a96fe8303c5d5ead70ccf1512e47febce6e23f3c07c4a23"
+      ]
+    },
+    {
+      "id": "produced-preserve-318044472790cc0ae235e59514092e5eaf7d2fffbc514bc6df6e9f77453542ab",
+      "component": "produced-53f4d017f63f40d4d7b866204454bcc2be602d53a9832e38b03ee0c94fd5c58f",
+      "from": "v0.5.12.13-1.0.1a-1004",
+      "to": "v0.5.12.13-1.0.1a-1004.1",
+      "operation": "preserve-layout",
+      "status": "source-reviewed",
+      "auditGrade": "candidate",
+      "template": {
+        "id": "conditional-produced-identical-path-v1",
+        "version": 1,
+        "implementationSha256": "9e9fb55772ae49dc6adffca4db9332199d05ddb22bef5710491721cec8ac0ef3"
+      },
+      "conditions": {
+        "selectedOptions": {
+          "arm_right": "hold",
+          "mannequin": false
+        },
+        "producerField": "handheld_position",
+        "identicalOriginalBytes": true,
+        "originalContainerProof": [
+          "first-iend-prefix-only",
+          "first-iend-prefix-only"
+        ],
+        "originalRuntimeLoaderProofRequired": true,
+        "artistInput": "strict-static-png",
+        "sourceStateTransportProven": false,
+        "allNaturalStatesProven": false,
+        "targetNativeRendering": true
+      },
+      "evidence": [
+        "produced-reader-153169c6efd3618a5a96fe8303c5d5ead70ccf1512e47febce6e23f3c07c4a23",
+        "produced-reader-3d51379fe4891b99740144c8aa2e0016f9c11c4b945eb3624483a511975d1bb0"
+      ]
+    }
+  ],
+  "activation": "not-registered",
+  "unresolved": [
+    {
+      "from": "v0.5.8.10-3.1.3a-0401",
+      "to": "v0.5.10.12-1.0.7a-0625",
+      "reason": "original-bytes-differ-need-separate-template"
+    },
+    {
+      "from": "v0.5.10.12-1.0.8a-0628",
+      "to": "v0.5.11.9-1.0.0a-0815",
+      "reason": "original-bytes-differ-need-separate-template"
+    }
+  ],
+  "scope": "selected held-arm candidate only; two missing adjacent edges; not activated for delivery"
+}

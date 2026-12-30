@@ -1,0 +1,14 @@
+{
+  "name": "dol-beauty-manager",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "build": "python -B tools/build.py",
+    "build:twee": "python -B tools/build.py --twee-entry",
+    "test": "node tools/run-tests.cjs",
+    "test:core": "node tools/run-tests.cjs --core"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
