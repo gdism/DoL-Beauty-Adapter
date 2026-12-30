@@ -11,7 +11,21 @@ const id=(...parts)=>JSON.stringify(parts);
 const cancelled=signal=>{if(signal?.aborted)throw new DOMException('取消','AbortError');};
 function source(sourceId,name,kind,extra={}){return {sourceId,name,kind,assets:new Map(),issues:[],...extra};}
 function add(s,path,archivePath,read,extra={}){safe(path);if(archivePath)safe(archivePath);const old=s.assets.get(path);if(old){Object.assign(old,extra);if(read)old.read=read;if(archivePath)old.archivePath=archivePath;return old;}const a={sourceId:s.sourceId,logicalPath:path,archivePath:archivePath||null,declared:false,registered:false,enabled:false,readState:'unread',...extra,read};s.assets.set(path,a);return a;}
-function nonImage(boot={}){return ['scriptFileList','scriptFileList_preload','scriptFileList_earlyload','scriptFileList_inject_early','styleFileList','tweeFileList','replacePatchList'].flatMap(k=>(boot[k]||[]).map(p=>({field:k,path:p})));}
+function variantName(parent,type){
+ const raw=type.replace(/^converted-/i,'');
+ const key=s=>s.toLowerCase().replace(/[\s_-]/g,'');
+ if(key(raw)===key(parent))return parent;
+ for(let i=1;i<raw.length;i++)if(/[\s_/-]/.test(raw[i])&&key(raw.slice(0,i))===key(parent))
+  return raw.slice(i).replace(/^[\s_/-]+/,'')||parent;
+ return raw||parent;
+}
+function nonImage(boot={}){
+ return Object.keys(boot).filter(k=>/^scriptFileList/.test(k)||['styleFileList','tweeFileList','replacePatchList'].includes(k))
+  .flatMap(field=>[].concat(boot[field]||[]).map(path=>({field,path})));
+}
+function scripted(dependencies=[]){
+ return dependencies.some(d=>/^scriptFileList/.test(d.field)||['tweeFileList','replacePatchList'].includes(d.field));
+}
 async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyManager',completeImg=false,hierarchy=false}={}){
  const sources=[],types=bsa?.getTypeOrder?.()||backendState?.getTypeOrder?.()||[],used=bsa?.typeOrderUsed||backendState?.typeOrderUsed||[];
  for(const name of modUtils.getModListNameNoAlias()){
@@ -31,7 +45,7 @@ async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyManag
    else if(cfg&&cfg.type==null&&cfg.imgFileList==null&&Array.isArray(cfg.types)&&cfg.types.every(c=>c&&typeof c.type==='string'&&((typeof c.imgFileListFile==='string'&&c.imgDir==null)||(typeof c.imgDir==='string'&&c.imgFileListFile==null))))configs=cfg.types;
    else{base.issues.push({code:'declaration-unresolved',reason:'invalid-BSA-config'});continue;}
    for(const c of configs){
-    const s=source(id('bsa',name,c.type),name+' / '+c.type,'bsa',{modName:name,type:c.type,...(hierarchy?{parentSourceId:base.sourceId}:{}),nonImageDependencies:nonImage(boot)});sources.push(s);variants.push(s);
+    const s=source(id('bsa',name,c.type),variantName(name,c.type),'bsa',{modName:name,type:c.type,...(hierarchy?{parentSourceId:base.sourceId}:{}),nonImageDependencies:nonImage(boot)});sources.push(s);variants.push(s);
     let mappings=[],namespace=null;
     try{
      if(c.imgFileList)mappings=c.imgFileList.map(p=>[p,p]);
@@ -52,11 +66,26 @@ async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyManag
    const n=matches[0],logical=p.slice(n.prefix.length);add(n.source,logical,p,reader(p),{evidence:'BSA-namespace-unlisted'});
   });
   for(const t of types.filter(t=>owner(t)===name)){
-   let s=variants.find(s=>s.type===t.type);if(!s){s=source(id('registered',name,t.type),name+' / '+t.type,'runtime',{modName:name,type:t.type,...(hierarchy?{parentSourceId:base.sourceId}:{}),nonImageDependencies:nonImage(boot)});sources.push(s);}
+   let s=variants.find(s=>s.type===t.type);if(!s){s=source(id('registered',name,t.type),variantName(name,t.type),'runtime',{modName:name,type:t.type,...(hierarchy?{parentSourceId:base.sourceId}:{}),nonImageDependencies:nonImage(boot)});sources.push(s);}
    for(const[p,img]of t.imgListRef)try{const existing=s.assets.get(p);const a=add(s,p,existing?.archivePath,null,{registered:true,enabled:used.includes(t),runtimeOrder:used.indexOf(t),evidence:(existing?.evidence||'')+'; runtime-type'});a.runtimeRead=async()=>fromURL(await img.getter.getBase64Image());if(!zip?.file(a.archivePath||p)){a.archiveState=zip?'missing':'unavailable';a.read=a.runtimeRead;}else a.archiveState='present';}catch(e){s.issues.push({code:'runtime-path-rejected',path:p,reason:String(e)});}
   }
   for(const[p,providers]of hook?.imgLookupTable||[])for(let i=0;i<providers.length;i++){const pr=providers[i];if(pr.modName!==name)continue;let a=base.assets.get(p);if(!a)a=add(base,p,p,reader(p));Object.assign(a,{registered:true,enabled:true,directOrder:i,evidence:(a.evidence||'')+'; Hook-provider'});a.runtimeRead=async()=>fromURL(await pr.imgData.getter.getBase64Image());if(!zip?.file(p))a.read=a.runtimeRead;}
   if(zip)zip.forEach((p,f)=>{if(f.dir||(!imagePath(p)&&!(completeImg&&p.startsWith('img/'))))return;const mapped=sources.some(s=>s.modName===name&&[...s.assets.values()].some(a=>a.archivePath===p));if(!mapped)try{add(base,p,p,reader(p),{evidence:'archive-only'});}catch(e){base.issues.push({code:'archive-path-rejected',path:p,reason:String(e)});}});
+ }
+ if(hierarchy&&completeImg)for(const base of sources.filter(s=>s.kind==='sideload')){
+  const children=sources.filter(s=>s.parentSourceId===base.sourceId&&[...s.assets.keys()].some(imagePath));
+  if(children.length!==1)continue;
+  const child=children[0];
+  for(const [p,a] of base.assets){
+   const copy=child.assets.get(p);
+   if(copy&&copy.archivePath&&copy.archivePath===a.archivePath){
+    if(!copy.runtimeRead&&a.runtimeRead)copy.runtimeRead=a.runtimeRead;
+    base.assets.delete(p);
+   }
+  }
+  if(![...base.assets.keys()].some(imagePath))for(const [p,a] of base.assets){
+   if(!child.assets.has(p)){child.assets.set(p,{...a,sourceId:child.sourceId});base.assets.delete(p);}
+  }
  }
  if(hierarchy)for(const s of sources)if(!s.assets.size&&sources.some(child=>child.parentSourceId===s.sourceId))s.container=true;
  return sources.filter(s=>s.assets.size||s.issues.length||s.container);
@@ -73,7 +102,7 @@ function validateZip(input,maxBytes){
 async function importZip(bytes,{Zip,name='导入 ZIP',rootPrefix='',maxBytes=256*1024*1024,completeImg=false,hierarchy=false}={}){
  if(bytes.byteLength>maxBytes)throw Error('zip-size-limit');validateZip(bytes,maxBytes);const zip=await Zip.loadAsync(bytes);const bootFile=zip.file('boot.json');let boot=null;if(bootFile)boot=parseJSON(await bootFile.async('string'));
  // Use the same declaration mapper as live mods, but do not pretend imported sources are registered.
- if(boot){const n=boot.name||name;const all=await host({completeImg,hierarchy,modUtils:{getModListNameNoAlias:()=>[n],getMod:()=>({bootJson:boot}),getModZip:()=>({zip})}});const digest=await hash(bytes),ids=new Map(all.map(s=>[s.sourceId,id('import',digest,s.sourceId)]));for(const s of all){s.sourceId=ids.get(s.sourceId);if(s.parentSourceId)s.parentSourceId=ids.get(s.parentSourceId);s.kind='import-zip';s.name=name+' / '+s.name;for(const a of s.assets.values())a.sourceId=s.sourceId;}return all;}
+ if(boot){const n=boot.name||name;const all=await host({completeImg,hierarchy,modUtils:{getModListNameNoAlias:()=>[n],getMod:()=>({bootJson:boot}),getModZip:()=>({zip})}});const digest=await hash(bytes),ids=new Map(all.map(s=>[s.sourceId,id('import',digest,s.sourceId)]));for(const s of all){s.sourceId=ids.get(s.sourceId);if(s.parentSourceId)s.parentSourceId=ids.get(s.parentSourceId);s.kind='import-zip';for(const a of s.assets.values())a.sourceId=s.sourceId;}return all;}
  const s=source(id('zip',await hash(bytes)),name,'import-zip');const files=[];zip.forEach((p,f)=>{if(!f.dir)files.push([p,f]);});if(rootPrefix)safe(rootPrefix.replace(/\/$/,''));const prefix=rootPrefix?rootPrefix.replace(/\/$/,'')+'/':'';
  for(const[p,f]of files){safe(f.unsafeOriginalName||p);if(prefix&&!p.startsWith(prefix))continue;let logical=p.slice(prefix.length);if(completeImg&&!logical.startsWith('img/')&&!imagePath(logical))continue;if(!imagePath(logical)&&!completeImg)continue;if(!logical.startsWith('img/'))throw Error('请选择包含img目录的ZIP，或明确指定根目录');if(s.assets.has(logical))throw Error('duplicate-path:'+logical);add(s,logical,p,()=>f.async('uint8array'),{declared:true,evidence:'user-import'});}
  return [s];
@@ -110,5 +139,5 @@ function compose(sources,rows,{sourceId}={}){
  return {assets:selected,issues,status:issues.length?'blocked':'complete-image-composition'};
 }
 function report(sources,rows){return {schemaVersion:1,sources:sources.map(({assets,...s})=>({...s,assets:[...assets.values()].map(({bytes,read,runtimeRead,...a})=>a)})),resolution:rows};}
-return {validateZip,host,importZip,importDirectory,scan,resolve,compose,report,decodeImage,hash,fromURL,safe,owner};
+return {scripted,validateZip,host,importZip,importDirectory,scan,resolve,compose,report,decodeImage,hash,fromURL,safe,owner};
 });

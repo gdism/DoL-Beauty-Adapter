@@ -67,5 +67,28 @@ const cases=[];async function test(name,fn){await fn();cases.push(name);}
   const {workspace,flow}=setup();const a=await flow.captureInventory([inventory()]);await flow.prepareSelected(request(['pack']));const before=await workspace.list(),b=await flow.captureInventory([inventory()]);assert.equal(a.captured[0].revisionId,b.captured[0].revisionId);assert.equal((await workspace.list()).revision,before.revision);assert.equal((await workspace.list()).results[0].stale,false);
   await flow.captureInventory([inventory('pack',[[old,image(89)]])]);assert.equal((await workspace.list()).results[0].stale,true);
  });
+ await test('file votes keep mixed layouts and count each image once',async()=>{
+  const features={versions:['old','new'],rows:{[old]:{'512x256':1},[current]:{'256x128':2}}};
+  const {flow}=setup({features});
+  await flow.captureInventory([inventory('mixed',[[old,image(1)],[current,image(2)],['img/free.png',image(3)],['img/art.pdn',image(4)]])]);
+  const report=await flow.identify('mixed',{catalogId:catalog.id});
+  assert.equal(report.status,'mixed');assert.equal(report.files.total,3);
+  assert.deepEqual(report.files.buckets.map(b=>b.count),[1,1,1]);
+ });
+ await test('scan filters script variants, patches, Twee and empty sources; CSS alone stays',async()=>{
+  const fields=['scriptFileList_extra','tweeFileList','replacePatchList','styleFileList','empty'];
+  const context={modUtils:{getModListNameNoAlias:()=>fields,getMod:name=>({bootJson:{[name]:['sample'],imgFileList:name==='empty'?[]:[old]}}),
+   getModZip:name=>({zip:name==='empty'?new Zip():new Zip().file(old,image(1))})}};
+  const {flow}=setup({getFingerprint:async()=>'host',getHostContext:()=>context});
+  assert.equal((await flow.captureLoaded()).captured.length,1);
+  assert.equal((await flow.captureLoaded({includeScripts:true})).captured.length,4);
+ });
+ await test('single and multiple converted source labels',async()=>{
+  const read=async types=>S.host({hierarchy:true,modUtils:{getModListNameNoAlias:()=>['Deadwood-Reblooms'],getMod:()=>({bootJson:{addonPlugin:types.map(type=>({modName:'BeautySelectorAddon',addonName:'BeautySelectorAddon',params:{type,imgFileList:[old]}}))}})}});
+  const one=await read(['converted-deadwoodreblooms']);
+  assert.equal(one[1].name,'Deadwood-Reblooms');
+  const multi=await read(['Deadwood-Reblooms-Images','Deadwood-Reblooms-Hair']);
+  assert.deepEqual(multi.slice(1).map(s=>s.name),['Images','Hair']);
+ });
  console.log('PASS workflow',cases.length,'groups');
 })().catch(e=>{console.error(e);process.exitCode=1;});

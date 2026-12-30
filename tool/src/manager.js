@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 if (window.DoLBeautyManager) return;
-const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.2.0';
+const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.2.1';
 const api=window.DoLBeautyManager={version:VERSION,status:'starting',events:[],openCount:0};
 const record=(event,data={})=>api.events.push({time:new Date().toISOString(),event,...data});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -84,9 +84,9 @@ api.clearImports=()=>store('clear',null,'imports');
 api.fingerprint=fingerprint;api.sha=sha;api.prepare=prepare;api.safePath=safePath;
 api.identifyHost=()=>DBMProfiles.identify();
 let workspace;
-api.workspace=()=>workspace||(workspace=DBMWorkspace.create({catalogs:DBMConfig.versionChains||[],deliveryRegistry:DBMConfig.deliveryRegistry,codec:DBMEngine.pngCodec(DBMPNG.PNG),inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG))}));
+api.workspace=()=>workspace||(workspace=DBMWorkspace.create({features:DBMConfig.features,catalogs:DBMConfig.versionChains||[],deliveryRegistry:DBMConfig.deliveryRegistry,codec:DBMEngine.pngCodec(DBMPNG.PNG),inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG))}));
 let workflow;
-api.workflow=()=>workflow||(workflow=DBMWorkflow.create({workspace:api.workspace(),catalogs:DBMConfig.versionChains||[],deliveryRegistry:DBMConfig.deliveryRegistry,inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG)),Zip:DBMZip,getFingerprint:()=>api.fingerprint(),getHostContext:()=>api.hostContext(),getTargetVersion:()=>DBMProfiles.usageTargetVersion(),getTargetBuilds:async()=>(await DBMProfiles.identify()).candidateBuilds||[],recognizeImageExport:bytes=>DBMResultExport.inspectZipmod(bytes,{Zip:DBMZip,hostSource:DBMHost.create.toString()})}));
+api.workflow=()=>workflow||(workflow=DBMWorkflow.create({workspace:api.workspace(),features:DBMConfig.features,catalogs:DBMConfig.versionChains||[],deliveryRegistry:DBMConfig.deliveryRegistry,inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG)),Zip:DBMZip,getFingerprint:()=>api.fingerprint(),getHostContext:()=>api.hostContext(),getTargetVersion:()=>DBMProfiles.usageTargetVersion(),getTargetBuilds:async()=>(await DBMProfiles.identify()).candidateBuilds||[],recognizeImageExport:bytes=>DBMResultExport.inspectZipmod(bytes,{Zip:DBMZip,hostSource:DBMHost.create.toString()})}));
 const decodedDeliveryAssets=new Map();
 async function inspectDeliveryAsset(asset){
  if(decodedDeliveryAssets.has(asset.hash))return;
@@ -109,7 +109,7 @@ async function verifyStoredSelection(state,items){
 }
 let resultSelection;
 let admission;
-function workspaceAdmission(){return admission||(admission=DBMApplicationPolicy.create({policies:DBMConfig.applicationPolicies||[],implementationHashes:DBMConfig.applicationImplementationHashes||{},catalogs:DBMConfig.versionChains||[],inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG)),environment:{Renderer,CanvasModel,document}}));}
+function workspaceAdmission(){return admission||(admission=DBMApplicationPolicy.create({policies:DBMConfig.applicationPolicies||[],implementationHashes:DBMConfig.applicationImplementationHashes||{},features:DBMConfig.features,catalogs:DBMConfig.versionChains||[],inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG)),environment:{Renderer,CanvasModel,document}}));}
 function workspaceResults(){return resultSelection||(resultSelection=DBMResultSelection.create({
  workspace:api.workspace(),getContext:async()=>{const targetVersion=await DBMProfiles.usageTargetVersion(),profile=await DBMProfiles.match(),fp=await fingerprint();let protocolHash;try{protocolHash=(await DBMApplicationPolicy.observe({Renderer,CanvasModel})).hash;}catch{protocolHash=await sha('unverified-protocol:'+fp);}return {targetVersion,targetProfileHash:profile.rendererProfileHash||await sha(JSON.stringify(profile)),fingerprint:fp,protocolHash};},
  inspectAsset:async(asset,options)=>{checkCancelled(options.signal);await inspectDeliveryAsset(asset);checkCancelled(options.signal);},
@@ -125,7 +125,7 @@ api.exportWorkspaceResults=(ids,options)=>workspaceResults().exportSelected(ids,
 api.undoWorkspaceResults=options=>workspaceResults().restorePrevious(options);
 function panel(){api.openCount++;DBMUI.open(api);}
 let scheduled=false;const bound=new WeakSet();
-function mount(){scheduled=false;const visible=e=>e&&e.getClientRects().length;const start=document.getElementById('startCaption'),overlay=document.getElementById('overlayButtons');const parent=visible(start)?start:visible(overlay)?overlay:null;if(!parent)return;let keep=null;for(const e of document.querySelectorAll('[data-dol-beauty-owner="'+OWNER+'"]')){if(e.parentElement===parent&&!keep)keep=e;else e.remove();}if(!keep&&window.DBMConfig?.entryMode==='placeholder-only')return;if(!keep){keep=document.createElement('button');keep.type='button';keep.textContent='美化管理';keep.dataset.dolBeautyOwner=OWNER;keep.id='dol-beauty-entry';keep.style.cssText='display:block;width:100%;box-sizing:border-box';parent.append(keep);}keep.id='dol-beauty-entry';keep.type='button';keep.style.display='block';keep.style.width='100%';keep.style.boxSizing='border-box';if(!bound.has(keep)){bound.add(keep);keep.addEventListener('click',panel);}}
+function mount(){scheduled=false;const visible=e=>e&&e.getClientRects().length;const start=document.getElementById('startCaption'),overlay=document.getElementById('overlayButtons');const parent=visible(start)?start:visible(overlay)?overlay:null;if(!parent)return;let keep=null;for(const e of document.querySelectorAll('[data-dol-beauty-owner="'+OWNER+'"]')){if(e.parentElement===parent&&!keep)keep=e;else e.remove();}if(!keep){keep=document.createElement('button');keep.type='button';keep.textContent='美化适配器';keep.dataset.dolBeautyOwner=OWNER;keep.id='dol-beauty-entry';keep.style.cssText='display:block;width:100%;box-sizing:border-box';parent.append(keep);}keep.id='dol-beauty-entry';keep.type='button';keep.style.display='block';keep.style.width='100%';keep.style.boxSizing='border-box';if(!bound.has(keep)){bound.add(keep);keep.addEventListener('click',panel);}}
 api.mount=mount;api.open=panel;
 async function init(){
  backend=DBMHost.create(OWNER,TYPE);bsa=backend.state;own=backend.own;
