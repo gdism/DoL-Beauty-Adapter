@@ -26,6 +26,22 @@ function nonImage(boot={}){
 function scripted(dependencies=[]){
  return dependencies.some(d=>/^scriptFileList/.test(d.field)||['tweeFileList','replacePatchList'].includes(d.field));
 }
+function clothingOnly(paths){
+ return paths.some(p=>p.startsWith('img/clothes/'))&&paths.every(p=>/^img\/(?:clothes|misc\/icon\/clothes)\/.+\.(?:png|webp|gif|jpe?g)$/i.test(p));
+}
+async function wardrobe(boot,zip){
+ const ad=boot.addonPlugin?.find(a=>a.modName==='ModdedClothesAddon'&&a.addonName==='ModdedClothesAddon');
+ if(!Array.isArray(ad?.params?.clothes)||!zip||nonImage(boot).length)return;
+ const tables=[];let size=0;
+ for(const {key,filePath} of ad.params.clothes){
+  if(!/^[a-z_]+$/.test(key)||!/^clothes\/[\w -]+\.json$/i.test(filePath))throw Error('invalid-clothes-table');
+  const f=zip.file(filePath);if(!f||(size+=f._data?.uncompressedSize||0)>4194304)throw Error('clothes-table-missing-or-large');
+  const data=parseJSON(await f.async('string'));
+  if(!Array.isArray(data)||data.some(x=>!x||typeof x.name!=='string'))throw Error('invalid-clothes-data');
+  tables.push({key,data});
+ }
+ return tables;
+}
 async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyAdapter',completeImg=false,hierarchy=false}={}){
  const sources=[],types=bsa?.getTypeOrder?.()||backendState?.getTypeOrder?.()||[],used=bsa?.typeOrderUsed||backendState?.typeOrderUsed||[];
  for(const name of modUtils.getModListNameNoAlias()){
@@ -33,6 +49,9 @@ async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyAdapt
   try{zip=modUtils.getModZip(name)?.zip;}catch(e){zipError=String(e);}
   try{from=modUtils.getModAndFromInfo?.(name)?.from;}catch{}
   const base=source(id('mod',name),name,'sideload',{modName:name,version:mod?.version||boot.version,from:String(from??'unavailable'),nonImageDependencies:nonImage(boot)});sources.push(base);
+  if(completeImg&&hierarchy){
+   try{base.wardrobe=await wardrobe(boot,zip);}catch(e){base.issues.push({code:'clothing-data-invalid',reason:String(e)});}
+  }
   if(zipError)base.issues.push({code:'archive-unavailable',reason:zipError});
   const reader=real=>async()=>{const f=zip?.file(real);if(!f)throw Error('archive-entry-missing:'+real);return f.async('uint8array');};
   for(const p of boot.imgFileList||[])try{add(base,p,p,reader(p),{declared:true,evidence:'boot.imgFileList'});}catch(e){base.issues.push({code:'unsafe-declaration',path:p,reason:String(e)});}
@@ -82,6 +101,12 @@ async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyAdapt
     if(!copy.runtimeRead&&a.runtimeRead)copy.runtimeRead=a.runtimeRead;
     base.assets.delete(p);
    }
+  }
+  if(base.wardrobe?.length&&child.name===base.name&&clothingOnly([...base.assets.keys(),...child.assets.keys()])&&
+   [...base.assets].every(([p,a])=>!child.assets.has(p)&&a.archivePath===p)){
+   child.wardrobe=base.wardrobe;delete base.wardrobe;
+   for(const [p,a] of base.assets)child.assets.set(p,{...a,sourceId:child.sourceId});
+   base.assets.clear();
   }
   if(![...base.assets.keys()].some(imagePath))for(const [p,a] of base.assets){
    if(!child.assets.has(p)){child.assets.set(p,{...a,sourceId:child.sourceId});base.assets.delete(p);}
@@ -139,5 +164,5 @@ function compose(sources,rows,{sourceId}={}){
  return {assets:selected,issues,status:issues.length?'blocked':'complete-image-composition'};
 }
 function report(sources,rows){return {schemaVersion:1,sources:sources.map(({assets,...s})=>({...s,assets:[...assets.values()].map(({bytes,read,runtimeRead,...a})=>a)})),resolution:rows};}
-return {scripted,validateZip,host,importZip,importDirectory,scan,resolve,compose,report,decodeImage,hash,fromURL,safe,owner};
+return {clothingOnly,scripted,validateZip,host,importZip,importDirectory,scan,resolve,compose,report,decodeImage,hash,fromURL,safe,owner};
 });

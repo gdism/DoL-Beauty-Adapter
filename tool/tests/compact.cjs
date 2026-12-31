@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),Zip=require('..
 const R=require('../src/delivery-catalogs'),ledger=require('../versions/delivery/registry.json');
 const edges=c=>c.edges.map(e=>[e.component,e.from,e.to,e.operation,e.status].join('|')).sort();
 (async()=>{
- const zip=await Zip.loadAsync(fs.readFileSync('dist/DoLBeautyAdapter-0.2.3.mod.zip'));
+ const zip=await Zip.loadAsync(fs.readFileSync('dist/DoLBeautyAdapter-0.2.4.mod.zip'));
  const text=await zip.file('config.js').async('string');
  const packed=JSON.parse(text.slice('window.DBMConfig='.length,-1)).deliveryRegistry;
  const {registry}=R.create(packed);

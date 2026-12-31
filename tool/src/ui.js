@@ -40,6 +40,23 @@ function styles(){if(document.getElementById('dbm-workspace-layout'))return;cons
  .dbm-panel-root .dbm-actions h3{grid-column:1/-1}
  .dbm-panel-root .dbm-tree{max-height:35vh}
 }
+@media (max-width:780px),(pointer:coarse) and (orientation:portrait){
+ #customOverlayContainer[data-dba-mobile],#customOverlay[data-overlay="dol-beauty-adapter"]{
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;width:100%!important;left:0!important;right:0!important;margin-inline:0!important;transform:none!important;
+ }
+ #customOverlay[data-overlay="dol-beauty-adapter"]{max-height:100%!important;overflow-x:hidden!important;-webkit-text-size-adjust:100%}
+ #customOverlay[data-overlay="dol-beauty-adapter"] :is(#customOverlayTitle,#customOverlayContent){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+ #customOverlay[data-overlay="dol-beauty-adapter"] #overlayTabs button{flex:1;min-width:0!important;white-space:normal;padding-inline:2px}
+ .dbm-panel-root .dbm-actions,.dbm-panel-root .dbm-column{padding:.45em}
+ .dbm-panel-root .dbm-abc,.dbm-panel-root .settingsGrid{grid-template-columns:minmax(0,1fr)}
+ .dbm-panel-root .dbm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+ .dbm-panel-root .dbm-actions h3,.dbm-panel-root .dbm-choices{grid-column:1/-1}
+ .dbm-panel-root .dbm-status{white-space:normal;overflow:visible}
+ .dbm-panel-root .dbm-left-stack{display:block}
+ .dbm-panel-root .dbm-imports{margin-top:.5em}
+}
+.dbm-panel-root .dbm-actions>*,.dbm-panel-root :is(button,select,input[type=file],label){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.dbm-panel-root .dbm-choices{display:grid;gap:.35em;color:#efc575}
 `;document.head.append(e);}
 function safe(fn){
  return (...args)=>{try{const result=fn(...args);result?.catch?.(err=>console.error('[DoLBeautyAdapter]',err));}catch(err){console.error('[DoLBeautyAdapter]',err);}};
@@ -91,7 +108,7 @@ function attachPanel(s,main,settings){
  });
  tabs.append(...buttons);panel.append(main,settings);s.hideTip=tips(panel);
  const cross=node('div',undefined,{class:'customOverlayClose',role:'button',tabindex:'0','aria-label':'关闭美化适配器'});
- const reset=()=>{s.disarm();s.hideTip();};
+ const reset=()=>{if(s.choices)s.choices.hidden=true;s.disarm();s.hideTip();};
  s.tab=i=>{
   reset();
   buttons.forEach((b,j)=>{
@@ -116,7 +133,7 @@ function attachPanel(s,main,settings){
   watcher.disconnect();reset();
   // Remove only our own nodes, even when a native widget has already replaced them.
   tabs.remove();cross.remove();panel.remove();
-  if(owns())delete overlay.dataset.overlay;
+  container?.removeAttribute?.('data-dba-mobile');if(owns())delete overlay.dataset.overlay;
  };
  const watcher=new MutationObserver(safe(()=>{if(!opened())release();}));
  s.close=safe(()=>{
@@ -145,7 +162,7 @@ function attachPanel(s,main,settings){
    container=document.getElementById('customOverlayContainer');
    if(!container.classList.contains('hidden')&&!overlay.classList.contains('hidden'))window.closeOverlay?.();
    const title=overlay.querySelector('#customOverlayTitle'),content=overlay.querySelector('#customOverlayContent');
-   overlay.dataset.overlay=overlayKey;
+   overlay.dataset.overlay=overlayKey;container.setAttribute('data-dba-mobile','');
    if(window.T)window.T.currentOverlay=overlayKey;
    title.replaceChildren(tabs,cross);content.replaceChildren(panel);
    container.classList.remove('hidden');overlay.classList.remove('hidden');
@@ -196,6 +213,11 @@ function renderTree(api,s,pane){
      badge.append(i&&version.status!=='mixed'?' · ':'',piece);
     });
    }else badge.textContent=row.container?'附属包分组':version.text;
+   if(row.revision?.metadata?.clothingOnly){
+    const count=row.revision.manifest.length,extra=row.revision.metadata.archiveOnly?.length||0;
+    badge.textContent='纯服装类美化包 · '+count+' 张图片'+(extra?'（含 '+extra+' 张未声明）':'');
+    badge.style.color='#63e6e6';
+   }
    label.append(caption,badge);
   }else if(row.recordType==='result'){
    const r=row.result,version=node('strong','已适配版本：'+r.targetVersion,{class:'dbm-version'});
@@ -210,14 +232,14 @@ function renderTree(api,s,pane){
 }
 function render(api,s){
  if(!s.panel)return;currentTrees(s);const active=document.activeElement,key=active?.dataset?.record,kind=active?.dataset?.selection;
- renderTree(api,s,s.left);renderTree(api,s,s.right);renderPriority(s);s.status.textContent=s.message;s.meta.textContent='当前游戏版本：'+(s.identity?.gameVersion||s.hostVersion||'待识别')+' · 美化适配器：'+api.version;
+ if(s.choices)s.choices.hidden=true;renderTree(api,s,s.left);renderTree(api,s,s.right);renderPriority(s);s.status.textContent=s.message;s.meta.textContent='当前游戏版本：'+(s.identity?.gameVersion||s.hostVersion||'待识别')+' · 美化适配器：'+api.version;
  for(const e of s.panel.querySelectorAll('[data-operation],input[type=file]'))e.disabled=!!s.controller&&e.dataset.operation!=='cancel';
  const results=selectedResults(s),allowed=M.canSubmit(results);
- s.apply.disabled=!!s.controller||!allowed||typeof api.applyWorkspaceResults!=='function';s.export.disabled=!!s.controller||!M.canSubmit(results,'export')||typeof api.exportWorkspaceResults!=='function';s.repair.disabled=!!s.controller||!s.sourceSelected.size;
- s.apply.title=s.apply.disabled?'所选结果存在操作问题，请查看具体报告':'';s.export.title=s.export.disabled?'请选择可导出的结果，或查看操作报告':'';s.restore.disabled=!!s.controller||!api.inspect().workspaceManaged;s.cancel.disabled=!s.controller;
+ s.apply.disabled=!!s.controller||!allowed||typeof api.applyWorkspaceResults!=='function';s.export.disabled=!!s.controller||(!s.sourceSelected.size&&!M.canSubmit(results,'export'))||typeof api.exportWorkspaceResults!=='function';s.repair.disabled=!!s.controller||!s.sourceSelected.size;
+ s.apply.title=s.apply.disabled?'所选结果存在操作问题，请查看具体报告':'';s.export.title=s.export.disabled?'请选择左侧原件或右侧结果，或查看操作报告':'';s.restore.disabled=!!s.controller||!api.inspect().workspaceManaged;s.cancel.disabled=!s.controller;
  if(key&&kind)for(const e of s.panel.querySelectorAll('input[data-record]'))if(e.dataset.record===key&&e.dataset.selection===kind){e.focus({preventScroll:true});break;}
  s.status.title=s.message;s.includeScripts.disabled=!!s.controller;
- s.usage.textContent='已保存 '+s.listing.sources.length+' 个来源、'+s.listing.results.length+' 份结果，图片数据约 '+(s.bytes/1048576).toFixed(2)+' MB。';
+ s.usage.textContent='已保存 '+s.listing.sources.filter(r=>!r.container).length+' 个来源、'+s.listing.results.length+' 份结果，图片数据约 '+(s.bytes/1048576).toFixed(2)+' MB。';
  s.notice.textContent=s.message;
 
 }
@@ -233,16 +255,69 @@ async function busy(api,s,operation){
  finally{try{await refresh(api,s);}catch(e){s.message='无法读取美化工作区：'+e.message;}finally{s.controller=null;render(api,s);}}
 }
 function progress(s,p){s.message=p.path?'读取：'+p.path:p.phase==='read'?'正在读取素材…':'正在生成独立结果…';s.status.textContent=s.message;}
-function download(bytes,name,mime){const url=URL.createObjectURL(new Blob([bytes],{type:mime})),a=node('a',undefined,{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+async function download(bytes,name,mime){
+ const blob=new Blob([bytes],{type:mime}),bridge=window.cordova?.plugins?.saveDialog;
+ if(typeof bridge?.saveFile==='function'){
+  try{
+   const uri=await bridge.saveFile(blob,name);
+   return '系统已保存 '+name+' · '+(typeof uri==='string'&&uri?uri:'位置由系统文件选择器指定');
+  }catch(e){throw Error('系统保存未完成（取消或失败）：'+(e?.message||e||name));}
+ }
+ if(window.cordova||/;\s*wv\)/.test(navigator.userAgent)){
+  throw Error('当前 APK 未提供可用的系统保存接口。请等待游戏加载完成后重试，或在浏览器中导出。');
+ }
+ const url=URL.createObjectURL(blob),a=node('a',undefined,{href:url,download:name});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ return '已请求下载 '+name+'，请在浏览器下载记录中确认。';
+}
+function chooseExport(api,s){
+ const sources=[...s.sourceSelected],results=selectedResults(s).map(r=>r.id),format=s.format.value;
+ const choices=s.choices;
+ function prompt(title,items){
+  choices.replaceChildren(node('strong',title));
+  for(const [text,fn] of [...items,['取消',()=>{}]]){
+   const b=node('button',text,{type:'button'});
+   b.onclick=safe(()=>{choices.hidden=true;return fn();});choices.append(b);
+  }
+  choices.hidden=false;
+ }
+ function run(left,ids,split){
+  const groups=split?ids.map(id=>[id]):[ids];
+  const picked=format==='img'&&!window.cordova&&typeof window.showDirectoryPicker==='function'?window.showDirectoryPicker({mode:'readwrite'}):null;
+  return busy(api,s,async signal=>{
+   const directoryHandle=await picked,receipts=[];
+   s.lastReceipt={format,split,receipts};
+   for(const group of groups){
+    if(signal.aborted)throw new DOMException('已取消','AbortError');
+    const opts={format,signal,directoryHandle,allowPartial:s.allowPartial,...(!left&&!split?compositionOptions(s):{})};
+    const result=left?await api.exportSources(group,opts):await api.exportWorkspaceResults(group,opts);
+    if(signal.aborted)throw new DOMException('已取消','AbortError');
+    s.status.textContent='请选择保存位置 · '+(receipts.length+1)+'/'+groups.length;
+    let message;
+    try{message=result.bytes?await download(result.bytes,result.name,result.mime||'application/zip'):'已写入目录：'+result.directory;}
+    catch(e){throw Error('此前已处理 '+receipts.length+' 包。'+e.message);}
+    receipts.push({...result,bytes:result.bytes?.length,message});
+   }
+   s.message=receipts.map(x=>x.message+(x.unprocessed?.length?'（未交付 '+x.unprocessed.length+' 项，详见报告）':'')).join(' · ')+(receipts.some(x=>x.clothing)?' 请勿与同一服装原包重复加载。':'');
+  });
+ }
+ function select(left){
+  const ids=left?sources:results;
+  if(ids.length>1)return prompt('已勾选 '+ids.length+' 项，如何导出？',[['分别导出多个包',()=>run(left,ids,true)],['合并为一个包',()=>run(left,ids,false)]]);
+  return run(left,ids,false);
+ }
+ if(sources.length&&results.length)return prompt('请选择导出内容',[['左侧原件',()=>select(true)],['右侧适配结果',()=>select(false)]]);
+ return select(!!sources.length);
+}
 function operationButton(api,s,name,text,fn){const button=node('button',text,{type:'button','data-operation':name});button.onclick=safe(()=>busy(api,s,fn));return button;}
 function create(api,s){
  styles();s.api=api;
  s.panel=node('section',undefined,{class:'dbm-panel-root','data-dbm-workspace':'','aria-label':'美化适配器'});
  const panel=node('div',undefined,{class:'dbm-page',role:'tabpanel'});
  s.meta=node('p',undefined,{class:'dbm-panel-meta'});
- panel.append(s.meta,node('p','原件保留。适配后请在右侧勾选结果，再应用或导出。',{class:'dbm-panel-note'}));
+ panel.append(s.meta,node('p','左侧可直接导出原件。适配后在右侧勾选结果，再应用或导出。',{class:'dbm-panel-note'}));
  s.left=treePanel(s,'source',[],'已识别美化');s.right=treePanel(s,'result',[],'已修复美化');const middle=node('section',undefined,{class:'dbm-actions','data-panel':'operations','aria-label':'操作'});middle.append(node('h3','操作',{class:'settingsHeader'}));
- const scan=operationButton(api,s,'scan','手动扫描已加载模组',async signal=>{s.lastReceipt=await api.workflow().captureLoaded({signal,includeScripts:s.includeScripts.checked,onProgress:p=>progress(s,p)});s.scanned=new Set(s.lastReceipt.captured.map(r=>r.sourceId));s.message='扫描结束：保存 '+s.lastReceipt.captured.length+' 个来源，未完成 '+s.lastReceipt.failures.length+' 个。';});middle.append(scan);
+ const scan=operationButton(api,s,'scan','手动扫描已加载模组',async signal=>{s.lastReceipt=await api.workflow().captureLoaded({signal,includeScripts:s.includeScripts.checked,onProgress:p=>progress(s,p)});s.scanned=new Set(s.lastReceipt.captured.map(r=>r.sourceId));s.message='扫描结束：保存 '+s.lastReceipt.captured.filter(r=>!r.container).length+' 个来源，未完成 '+s.lastReceipt.failures.length+' 个。';});middle.append(scan);
  s.repair=operationButton(api,s,'repair','适配左侧已勾选项',async signal=>{
   const target=await DBMProfiles.usageTargetVersion();
   const catalogs=(DBMConfig.versionChains||[]).filter(c=>c.versions.includes(target));if(catalogs.length!==1)throw Error('当前目标版本没有唯一可用的转换规则范围');
@@ -252,14 +327,12 @@ function create(api,s){
  s.priorityBox=node('div',undefined,{'data-composition-controls':''});const priorityLabel=node('label','同路径图片冲突：');s.priorityPolicy=node('select',undefined,{'aria-label':'同路径图片冲突处理','data-composition-policy':''});s.priorityPolicy.append(node('option','停止并报告冲突',{value:'reject'}),node('option','按下方顺序，靠前优先',{value:'prefer-priority'}));s.priorityPolicy.onchange=safe(()=>{if(!s.controller){s.conflictPolicy=s.priorityPolicy.value;render(api,s);}});priorityLabel.append(s.priorityPolicy);s.priorityList=node('ol',undefined,{'aria-label':'组合优先顺序'});s.priorityBox.append(priorityLabel,s.priorityList);
  s.restore=operationButton(api,s,'restore','撤回本次应用',async signal=>{s.lastReceipt=await api.undoWorkspaceResults({signal});s.message=s.lastReceipt.status==='undone-storage-failed'?'已撤销本次覆盖，但清除保存状态失败。':'已撤回本次应用。';});middle.append(s.restore,s.priorityBox);
  s.format=node('select',undefined,{'aria-label':'导出格式'});s.format.append(node('option','img 文件夹 / img ZIP',{value:'img'}),node('option','zipmod',{value:'zipmod'}));s.format.value='zipmod';
- s.export=node('button','将已勾选项导出为',{type:'button','data-operation':'export'});s.export.onclick=safe(()=>{
-  // Open the picker in the user gesture; awaiting review first would lose activation.
-  let picked;try{picked=s.format.value==='img'&&typeof window.showDirectoryPicker==='function'?window.showDirectoryPicker({mode:'readwrite'}):Promise.resolve(undefined);}catch(e){picked=Promise.reject(e);}
-  const format=s.format.value,allowPartial=s.allowPartial===true,composition=compositionOptions(s);return busy(api,s,async signal=>{const directoryHandle=await picked;const result=await api.exportWorkspaceResults(selectedResults(s).map(r=>r.id),{format,directoryHandle,signal,allowPartial,...composition});s.lastReceipt={...result,bytes:result.bytes?{length:result.bytes.length}:undefined};if(result.bytes)download(result.bytes,result.name,result.mime||'application/zip');s.message=result.delivery==='directory'?'已导出到目录：'+result.directory:result.delivery==='zip-containing-img-directory'?'已导出 img ZIP，解压后得到 img 文件夹。':'已导出独立 zipmod。';s.message+=' 按组合优先级覆盖 '+result.items.filter(i=>i.delivery==='overridden').length+' 项。';s.message+=' 包含 '+result.assets+' 项素材；'+result.unprocessed.length+' 项未交付，具体原因见报告。';if(result.compatibility!=='compatible')s.message+=' 兼容性待验证。';});
- });const group=node('div',undefined,{class:'dbm-export'});group.append(s.export,s.format);middle.append(group);
+ s.export=node('button','将已勾选项导出为',{type:'button','data-operation':'export'});s.choices=node('div',undefined,{class:'dbm-choices',role:'group','aria-live':'polite'});s.choices.hidden=true;
+ s.export.onclick=safe(()=>chooseExport(api,s));
+ const group=node('div',undefined,{class:'dbm-export'});group.append(s.export,s.format);middle.append(group,s.choices);
  s.cancel=node('button','取消当前操作',{type:'button','data-operation':'cancel'});s.cancel.onclick=safe(()=>s.controller?.abort());middle.append(s.cancel);
  const imports=node('div',undefined,{class:'dbm-imports'});
- for(const [kind,label]of [['directory','导入 img 文件夹'],['zip','导入 ZIP / zipmod']]){const wrapper=node('label',label+' '),input=node('input',undefined,{type:'file','aria-label':label});if(kind==='directory'){input.setAttribute('webkitdirectory','');input.multiple=true;}else input.accept='.zip,.mod.zip,.zipmod';input.onchange=safe(()=>{const files=[...input.files];if(!files.length)return;return busy(api,s,async signal=>{s.lastReceipt=kind==='directory'?await api.workflow().importDirectory(files,{name:files[0].webkitRelativePath.split('/')[0],signal,onProgress:p=>progress(s,p)}):await api.workflow().importZip(new Uint8Array(await files[0].arrayBuffer()),{name:files[0].name,signal,onProgress:p=>progress(s,p)});s.sourceSelected=new Set(s.lastReceipt.captured.filter(r=>!r.container).map(r=>r.sourceId));s.message='导入结束：保存 '+s.lastReceipt.captured.length+' 个来源，未完成 '+s.lastReceipt.failures.length+' 个；输入原件保持原样。';input.value='';});});wrapper.append(input);imports.append(wrapper);}const leftStack=node('div',undefined,{class:'dbm-left-stack'});
+ for(const [kind,label]of [['directory','导入 img 文件夹'],['zip','导入 ZIP / zipmod']]){const wrapper=node('label',label+' '),input=node('input',undefined,{type:'file','aria-label':label});if(kind==='directory'){input.setAttribute('webkitdirectory','');input.multiple=true;}else input.accept='.zip,.mod.zip,.zipmod';input.onchange=safe(()=>{const files=[...input.files];if(!files.length)return;return busy(api,s,async signal=>{s.lastReceipt=kind==='directory'?await api.workflow().importDirectory(files,{name:files[0].webkitRelativePath.split('/')[0],signal,onProgress:p=>progress(s,p)}):await api.workflow().importZip(new Uint8Array(await files[0].arrayBuffer()),{name:files[0].name,signal,onProgress:p=>progress(s,p)});s.sourceSelected=new Set(s.lastReceipt.captured.filter(r=>!r.container).map(r=>r.sourceId));s.message='导入结束：保存 '+s.lastReceipt.captured.filter(r=>!r.container).length+' 个来源，未完成 '+s.lastReceipt.failures.length+' 个；输入原件保持原样。';input.value='';});});wrapper.append(input);imports.append(wrapper);}const leftStack=node('div',undefined,{class:'dbm-left-stack'});
  leftStack.append(s.left.section,imports);
  s.left.all.onchange=safe(()=>{s.sourceSelected=s.sourceTree.all(s.sourceSelected,s.left.all.checked);render(api,s);});s.right.all.onchange=safe(()=>{s.resultSelected=s.resultTree.all(s.resultSelected,s.right.all.checked);render(api,s);});
  const abc=node('div',undefined,{class:'dbm-abc'});abc.append(leftStack,middle,s.right.section);panel.append(abc);s.status=node('p',s.message,{class:'dbm-status',role:'status','aria-live':'polite'});panel.append(s.status);
@@ -291,7 +364,7 @@ function create(api,s){
  });
  storage.append(node('strong','存储与缓存维护'),s.usage,clear);
  const report=node('button','下载检测报告',{type:'button','data-operation':'report'});
- report.onclick=safe(()=>download(JSON.stringify({listing:s.listing,target:s.profile,operation:s.lastReceipt||null}),'DoL美化工作区报告.json','application/json'));
+ report.onclick=safe(()=>busy(api,s,async()=>{s.message=await download(JSON.stringify({listing:s.listing,target:s.profile,operation:s.lastReceipt||null}),'DoL美化工作区报告.json','application/json');}));
  diagnostics.append(node('strong','诊断与排障'),node('p','报告包含素材路径和处理记录，请检查后再分享。'),report);
  settings.append(heading('扫描设置'),scanCard,heading('数据管理'),storage,diagnostics,s.notice);
  attachPanel(s,panel,settings);
@@ -300,14 +373,14 @@ function create(api,s){
   repair:'把左栏选中的美化转成当前游戏版本，放到右栏。暂不改动画面。',
   apply:'把右栏勾选的图片用到当前游戏，刷新后也会尝试恢复。',
   restore:'撤回最近一次应用，恢复之前的图片组合。',
-  export:'按下方格式保存勾选的结果，不会改动原包。',
+  export:'保存左侧原件或右侧结果，多选可分包或合并，不会改动原包。',
   cancel:'停止正在进行的操作，已保存的结果会保留。',
   clear:'删除适配器保存的来源和结果，并撤回覆盖。请先导出要保留的结果。',
   report:'把识别依据和最近一次操作记录下载到本机。'
  };
  for(const b of s.panel.querySelectorAll('[data-operation]'))b.dataset.tip=help[b.dataset.operation];
  for(const label of imports.children)label.dataset.tip='选择本机的'+(label.querySelector('input').multiple?' img 文件夹':' ZIP 或 zipmod')+'，导入后从左栏选择。';
- s.format.dataset.tip='zipmod 可独立加载，img 适合自行整理图片。';
+ s.format.dataset.tip='zipmod 可保留服装注册表，img 仅导出图片目录。';
 }
 function open(api){
  const s=state(api);if(!s.panel)create(api,s);

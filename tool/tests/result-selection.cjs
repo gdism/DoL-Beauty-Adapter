@@ -13,6 +13,28 @@ async function setup({authorize=async()=>proof,apply,exporter,restore,inspectAss
 }
 const cases=[];async function test(name,fn){await fn();cases.push(name);}
 (async()=>{
+ await test('clothing aliases retain the original and never overwrite a supplied shop icon',async()=>{
+  const S=require('../src/sources.js'),Zip=require('../vendor/jszip/jszip.min.js');
+  const icon='img/misc/icon/clothes/Test Dress.png',alias='img/misc/icon/clothes/-test-dress.png';
+  const layer='img/clothes/upper/Test Dress/full.png';
+  assert(S.clothingOnly([icon,layer]));assert(!S.clothingOnly([layer,'img/body/test.png']));
+  const z=new Zip(),ad={modName:'ModdedClothesAddon',addonName:'ModdedClothesAddon',params:{clothes:[{key:'upper',filePath:'clothes/upper.json'}]}};
+  z.file('boot.json',JSON.stringify({name:'Dress',imgFileList:[icon],addonPlugin:[ad]}));
+  z.file('clothes/upper.json','[{name:"Test Dress",iconFile:"Test Dress.png"}]');
+  z.file(layer,art(13));z.file(icon,art(14));
+  const [src]=await S.importZip(await z.generateAsync({type:'uint8array'}),{Zip,completeImg:true,hierarchy:true});
+  assert.equal(src.assets.size,2);assert.equal(src.wardrobe[0].data[0].name,'Test Dress');
+  for(const collision of [false,true]){
+   const s=await setup(),tree=new E.Tree([[icon,art(14)],[layer,art(13)]]);
+   if(collision)tree.set(alias,art(15));
+   await s.workspace.captureSource({id:'ward',kind:'test',name:'Dress',tree,metadata:{clothingOnly:true}});
+   const r=await s.workspace.prepareResult({sourceId:'ward',catalogId:catalog.id,to:ctx.targetVersion,allowUnverified:true,upstreamFingerprint:ctx.fingerprint});
+   await s.bridge.applySelected([r.id]);
+   const paths=new Map(s.calls[0].assets.map(a=>[a.path,a.bytes]));
+   assert.deepEqual(paths.get(alias),art(collision?15:14));assert.deepEqual(paths.get(icon),art(14));
+   assert.equal((await s.workspace.readSource('ward')).tree.files.has(alias),collision);
+  }
+ });
  await test('an admitted selection reads immutable output, applies renamed bytes and retains original backup',async()=>{const s=await setup(),r=await s.add('unseen-artist'),before=await E.treeHash((await s.workspace.readSource('unseen-artist')).tree);const a=await s.bridge.applySelected([r.id]);assert.equal(a.status,'applied-and-saved');assert.equal(s.calls[0].assets[0].path,'img/body/base-head.png');assert.deepEqual(s.calls[0].assets[0].bytes,art(21));assert.equal(await E.treeHash(await s.workspace.restoreBackup(r.id)),before);assert.equal(await E.treeHash((await s.workspace.readSource('unseen-artist')).tree),before);});
  await test('missing evidence permits use with warnings without promoting compatibility',async()=>{const s=await setup({authorize:null}),r=await s.add('a');const review=await s.bridge.inspect([r.id]);assert.equal(review.status,'allowed');assert.equal(review.compatibility,'unverified');assert(review.warnings.length);await s.bridge.applySelected([r.id]);assert.equal(s.calls.length,1);});
  await test('stored compatibility flags cannot promote current evidence',async()=>{const s=await setup({authorize:null}),r=await s.add('a'),read=s.workspace.readResult;s.workspace.readResult=async(...args)=>{const out=await read(...args);out.result.readyToApply=true;out.result.admission={...proof,compatibility:'compatible'};return out;};assert.equal((await s.bridge.inspect([r.id])).compatibility,'unverified');});

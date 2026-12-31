@@ -1,6 +1,6 @@
 {
   "name": "dol-beauty-adapter",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "scripts": {
     "build": "python -B tools/build.py",

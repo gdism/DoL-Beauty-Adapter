@@ -27,7 +27,24 @@ function create({workspace,getContext,authorize,inspectAsset,apply,restore,expor
    if(original.revision.metadata.priorDeliveryReport)warnings.push({sourceId:result.sourceId,code:'prior-report-retained',reason:'导入报告作为历史记录保留，不作为兼容性结论。'});
    for(const issue of original.revision.metadata.issues||[])warnings.push({sourceId:result.sourceId,code:'source-observation',issue});
    if(original.revision.metadata.nonImageDependencies?.length)warnings.push({sourceId:result.sourceId,code:'code-dependencies-unmigrated',dependencies:original.revision.metadata.nonImageDependencies,reason:'来源代码依赖未迁移或执行；本结果交付图片。'});
-   for(const [path,raw]of tree.files){
+   // Shop icons are normalized by the game's clothing widget, unlike character layers.
+   const delivery=new Map(tree.files);
+   if(original.revision.metadata.clothingOnly){
+    for(const [path,raw] of tree.files){
+     const match=/^img\/misc\/icon\/clothes\/([^/]+\.png)$/i.exec(path);
+     if(!match)continue;
+     const normalized=typeof globalThis.normaliseFileName==='function'?globalThis.normaliseFileName(match[1]):
+      match[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/([A-Z])/g,'-$1').replace(/[\s_-]+/g,'-').toLowerCase();
+     const alias='img/misc/icon/clothes/'+normalized;
+     if(alias===path||!normalized||/[\\/]/.test(normalized))continue;
+     if(delivery.has(alias)){
+      if(await E.hash(delivery.get(alias))!==await E.hash(raw))warnings.push({code:'clothing-icon-conflict',path,alias});
+      continue;
+     }
+     delivery.set(alias,raw);
+    }
+   }
+   for(const [path,raw]of delivery){
     abort(signal);E.path(path);if(!path.startsWith('img/'))fail('workspace-non-img-path',{path});const bytes=new Uint8Array(raw),hash=await E.hash(bytes),decision=D.decision({path,hash},assessment?.items?.find(i=>i.path===path),initial.targetVersion),recorded=result.report.items?.find(i=>i.path===path);
     const row={sourceId:result.sourceId,resultId:id,path,hash,processing:recorded?.processing||(uncovered.includes(path)?'unconverted':'mapped'),...decision,delivery:'pending'};warnings.push(...decision.warnings.map(w=>({...w,sourceId:result.sourceId})));delete row.warnings;
     if(conflictPolicy==='prefer-priority'){

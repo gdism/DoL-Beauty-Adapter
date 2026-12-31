@@ -86,7 +86,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
    const folded=new Map();for(const path of tree.files.keys()){const key=path.toLowerCase();if(folded.has(key))issues.push({code:'case-collision',paths:[folded.get(key),path]});else folded.set(key,path);}
    if(failed||(!tree.files.size&&!s.container)){failures.push({sourceId:s.sourceId,name:s.name,issues:issues.length?issues:[{code:'empty-img-source'}]});continue;}
    const identification=[];if(tree.files.size)for(const catalogId of chains.keys())identification.push(await identifyTree(tree,catalogId));
-   prepared.push({id:s.sourceId,name:s.name,kind:s.kind,parentId:s.parentSourceId||null,container:!!s.container,tree,...(fingerprint===undefined?{}:{fingerprint}),metadata:clean({originId:s.sourceId,priorDeliveryReport:s.priorDeliveryReport||null,modName:s.modName||null,type:s.type||null,version:s.version||null,nonImageDependencies:s.nonImageDependencies||[],issues,excludedOutsideImg:excluded,identification,...(s.recognizedImageExport?{recognizedImageExport:s.recognizedImageExport}:{})})});
+   prepared.push({id:s.sourceId,name:s.name,kind:s.kind,parentId:s.parentSourceId||null,container:!!s.container,tree,...(fingerprint===undefined?{}:{fingerprint}),metadata:clean({...(S.clothingOnly([...tree.files.keys()])&&!S.scripted(s.nonImageDependencies)?{clothingOnly:true,wardrobe:s.wardrobe||[],archiveOnly:[...s.assets.values()].filter(a=>a.evidence==='archive-only').map(a=>a.logicalPath)}:{}),originId:s.sourceId,priorDeliveryReport:s.priorDeliveryReport||null,modName:s.modName||null,type:s.type||null,version:s.version||null,nonImageDependencies:s.nonImageDependencies||[],issues,excludedOutsideImg:excluded,identification,...(s.recognizedImageExport?{recognizedImageExport:s.recognizedImageExport}:{})})});
   }
   abort(signal);if(verifyFingerprint&&getFingerprint&&fingerprint!==await getFingerprint())throw Error('upstream-changed-during-read');
   // Parent-first publication. Each source is atomic; a batch receipt explicitly lists failures.
@@ -104,7 +104,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
    abort(options.signal);
    if(![...source.assets.keys()].some(path=>/^img\/.+\.(png|gif|jpe?g|webp)$/i.test(path)))continue;
    if(S.scripted(source.nonImageDependencies)){
-    if(/^DoLBeautyAdapterExport-/.test(source.modName)&&recognizeImageExport){
+    if(/^(?:DoLBeautyAdapterExport|DBAExport)-/.test(source.modName)&&recognizeImageExport){
      try{
       const zip=context.modUtils.getModZip(source.modName).zip;
       const proof=await recognizeImageExport(await zip.generateAsync({type:'uint8array'}));

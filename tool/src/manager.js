@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 if (window.DoLBeautyAdapter) return;
-const OWNER='DoLBeautyAdapter', TYPE='DoLBeautyAdapter/managed', VERSION='0.2.3';
+const OWNER='DoLBeautyAdapter', TYPE='DoLBeautyAdapter/managed', VERSION='0.2.4';
 const api=window.DoLBeautyAdapter={version:VERSION,status:'starting',events:[],openCount:0};
 const record=(event,data={})=>api.events.push({time:new Date().toISOString(),event,...data});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -78,12 +78,12 @@ async function restoreWorkspacePrevious(options={}){return exclusive(async()=>{
  const items=await prepare(previous.assets,options);await verifyStoredSelection(previous,items);
  return applyInternal(previous.assets,previous.metadata,{...options,expectedFingerprint:previous.fingerprint});
 });}
-async function exportMod(state,{signal,onProgress,guard}={}){
+async function exportMod(state,{signal,onProgress,guard,stem}={}){
  checkCancelled(signal);
  if(!state)throw Error('没有已应用结果');if(state.metadata?.incomplete||state.metadata?.issues?.length)throw Error('当前只应用了独立验证组，来源问题未解决，不能导出完整组合');if(await fingerprint()!==state.fingerprint)throw Error('上游组合已变化，请重新检查后导出');
  if(guard)await guard();
  const entries=[],zip={file:(path,bytes)=>entries.push([path,bytes])},paths=state.assets.map(x=>x.path);
- const boot={name:'DoLBeautyAdapterExport-'+state.outputHash.slice(0,12),version:'1.0.0',styleFileList:[],scriptFileList_inject_early:['export-bootstrap.js'],scriptFileList:['export-runtime.js'],tweeFileList:[],imgFileList:paths.filter(DBMDeliveryPlan.imagePath),additionFile:['beauty-report.json',...paths.filter(p=>!DBMDeliveryPlan.imagePath(p))],addonPlugin:[],dependenceInfo:[{modName:'ModLoader',version:'>=2.100.0'}]};
+ const boot={name:stem||'DoLBeautyAdapterExport-'+state.outputHash.slice(0,12),version:'1.0.0',styleFileList:[],scriptFileList_inject_early:['export-bootstrap.js'],scriptFileList:['export-runtime.js'],tweeFileList:[],imgFileList:paths.filter(DBMDeliveryPlan.imagePath),additionFile:['beauty-report.json',...paths.filter(p=>!DBMDeliveryPlan.imagePath(p))],addonPlugin:[],dependenceInfo:[{modName:'ModLoader',version:'>=2.100.0'}]};
  const exportName=boot.name;
  const scripts=DBMResultExport.scripts(exportName,DBMHost.create.toString());zip.file('export-bootstrap.js',scripts.bootstrap);zip.file('export-runtime.js',scripts.runtime);
  zip.file('boot.json',JSON.stringify(boot,null,2));for(const a of state.assets)zip.file(a.path,a.bytes);
@@ -124,13 +124,73 @@ async function verifyStoredSelection(state,items){
 let resultSelection;
 let admission;
 function workspaceAdmission(){return admission||(admission=DBMApplicationPolicy.create({policies:DBMConfig.applicationPolicies||[],implementationHashes:DBMConfig.applicationImplementationHashes||{},features:DBMConfig.features,catalogs:DBMConfig.versionChains||[],inspect:bytes=>DBMVersionContracts.inspectPNG(bytes,DBMEngine.pngCodec(DBMPNG.PNG)),environment:{Renderer,CanvasModel,document}}));}
+function exportStem(rows){
+ const label=[...new Set(rows.map(row=>row.source.name))].join('+').replace(/[^\p{L}\p{N} ._()+-]/gu,'_').trim();
+ return 'DBAExport-'+(Array.from(label).slice(0,55).join('')||'img')+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function deliver(plan,rows,options){
+ const stem=exportStem(rows),settings={...options,Zip:DBMZip,workerSource:DBMConfig.zipWorkerSource};
+ if(plan.format==='img'){
+  const out=await DBMResultExport.img(plan,{...settings,stem});
+  return {...out,name:stem+'.zip'};
+ }
+ const tables=rows.flatMap(row=>row.revision.metadata?.wardrobe||[]);
+ if(tables.length){
+  // Never copy source scripts or arbitrary loader declarations into a generated mod.
+  const clothes=[],entries=[],seen=new Set();
+  for(const table of tables){
+   if(!/^[a-z_]+$/.test(table.key)||!Array.isArray(table.data))throw Error('服装定义无效');
+   for(const item of table.data){
+    const key=JSON.stringify([table.key,item.name]);
+    if(seen.has(key))throw Error('同名服装定义冲突，请分包导出：'+item.name);
+    seen.add(key);
+   }
+   const filePath='clothes/'+table.key+'-'+clothes.length+'.json';
+   clothes.push({key:table.key,filePath});entries.push([filePath,new TextEncoder().encode(JSON.stringify(table.data))]);
+  }
+  const boot={name:stem,version:'1.0.0',styleFileList:[],scriptFileList:[],tweeFileList:[],
+   imgFileList:plan.assets.map(a=>a.path).filter(DBMDeliveryPlan.imagePath),
+   additionFile:plan.assets.map(a=>a.path).filter(p=>!DBMDeliveryPlan.imagePath(p)),
+   addonPlugin:[{modName:'ModdedClothesAddon',addonName:'ModdedClothesAddon',modVersion:'^1.1.0',params:{clothes}},
+    {modName:'ModLoader DoL ImageLoaderHook',addonName:'ImageLoaderAddon',modVersion:'^2.3.0',params:[]}],
+   dependenceInfo:[{modName:'ModdedClothesAddon',version:'^1.1.0'},{modName:'ModLoader DoL ImageLoaderHook',version:'^2.3.0'}]};
+  entries.push(['boot.json',new TextEncoder().encode(JSON.stringify(boot))]);
+  for(const a of plan.assets)entries.push([a.path,a.bytes]);
+  const bytes=await DBMArchive.generate(entries,settings);
+  await options.guard?.();checkCancelled(options.signal);
+  return {bytes,name:stem+'.mod.zip',mime:'application/zip',delivery:'zipmod',status:'exported',format:'zipmod',clothing:true};
+ }
+ const state={assets:plan.assets,metadata:{kind:'workspace-results',selection:plan.selected,composition:plan.composition,usagePolicy:'warn-and-deliver-v1',scope:'selected images including unconverted originals',unprocessed:plan.report.unprocessed,items:plan.report.items,warnings:plan.report.warnings,compatibility:plan.report.compatibility,targetVersion:plan.context.targetVersion},outputHash:plan.outputHash,fingerprint:plan.context.fingerprint};
+ return {status:'exported',format:'zipmod',delivery:'zipmod',bytes:await exportMod(state,{...options,stem}),name:stem+'.mod.zip',mime:'application/zip'};
+}
+api.exportSources=(ids,options={})=>exclusive(async()=>{
+ if(!ids.length)throw Error('请选择原件');
+ const rows=[],files=new Map(),dirs=new Set(),fp=await fingerprint();
+ for(const id of ids){
+  checkCancelled(options.signal);
+  const row=await api.workspace().readSource(id);
+  if(row.source.container)throw Error('请勾选具体来源');
+  rows.push(row);
+  for(const dir of row.tree.dirs)if(dir)dirs.add(dir);
+  for(const [path,bytes] of row.tree.files){
+   DBMEngine.path(path);
+   if(!path.startsWith('img/'))throw Error('图片路径错误');
+   const hash=await sha(bytes);
+   if(files.has(path)&&files.get(path).hash!==hash)throw Error('原件路径冲突，请分包导出：'+path);
+   files.set(path,{path,bytes,hash});
+  }
+ }
+ const assets=[...files.values()],outputHash=await sha(JSON.stringify(assets.map(a=>[a.path,a.hash]).sort()));
+ const plan={assets,outputHash,dirs:[...dirs],format:options.format||'zipmod',context:{fingerprint:fp},selected:ids,report:{items:[],unprocessed:[],warnings:[]}};
+ return deliver(plan,rows,options);
+});
 function workspaceResults(){return resultSelection||(resultSelection=DBMResultSelection.create({
  workspace:api.workspace(),getContext:async()=>{const targetVersion=await DBMProfiles.usageTargetVersion(),profile=await DBMProfiles.match(),fp=await fingerprint();let protocolHash;try{protocolHash=(await DBMApplicationPolicy.observe({Renderer,CanvasModel})).hash;}catch{protocolHash=await sha('unverified-protocol:'+fp);}return {targetVersion,targetProfileHash:profile.rendererProfileHash||await sha(JSON.stringify(profile)),fingerprint:fp,protocolHash};},
  inspectAsset:async(asset,options)=>{checkCancelled(options.signal);await inspectDeliveryAsset(asset);checkCancelled(options.signal);},
  // Compiled policies contribute evidence; unknown compatibility remains usable.
  authorize:input=>workspaceAdmission().review(input),
  apply:(assets,metadata,options)=>api.apply(assets,metadata,options),restore:restoreWorkspacePrevious,
- exporter:async(plan,options)=>{if(plan.format==='img')return DBMResultExport.img(plan,{...options,Zip:DBMZip,workerSource:DBMConfig.zipWorkerSource});const state={assets:plan.assets,metadata:{kind:'workspace-results',selection:plan.selected,composition:plan.composition,usagePolicy:'warn-and-deliver-v1',scope:'selected result including unconverted originals; warnings retained',unprocessed:plan.report.unprocessed,items:plan.report.items,warnings:plan.report.warnings,compatibility:plan.report.compatibility,targetVersion:plan.context.targetVersion},outputHash:plan.outputHash,fingerprint:plan.context.fingerprint};return {status:'exported',format:'zipmod',delivery:'zipmod',bytes:await exportMod(state,options),name:'DoLBeautyAdapterExport-'+plan.outputHash.slice(0,12)+'.mod.zip',mime:'application/zip'};}
+ exporter:async(plan,options)=>deliver(plan,await Promise.all(plan.selected.map(r=>api.workspace().readSource(r.sourceId,{revisionId:r.sourceRevision}))),options)
 }));}
 api.workspaceListing=options=>workspaceResults().listing(options);
 api.inspectWorkspaceSelection=(ids,options)=>workspaceResults().inspect(ids,options);
