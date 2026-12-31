@@ -42,10 +42,10 @@ async function wardrobe(boot,zip){
  }
  return tables;
 }
-async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyAdapter',completeImg=false,hierarchy=false}={}){
+async function host({modUtils,bsa,hook,backendState,managedOwner='DoLBeautyManager',completeImg=false,hierarchy=false}={}){
  const sources=[],types=bsa?.getTypeOrder?.()||backendState?.getTypeOrder?.()||[],used=bsa?.typeOrderUsed||backendState?.typeOrderUsed||[];
  for(const name of modUtils.getModListNameNoAlias()){
-  if(name===managedOwner)continue;const mod=modUtils.getMod(name),boot=mod?.bootJson||{};let zip,zipError,from;
+  if(name===managedOwner||name==="DoLBeautyAdapter"||name==="DoLBeautyManager")continue;const mod=modUtils.getMod(name),boot=mod?.bootJson||{};let zip,zipError,from;
   try{zip=modUtils.getModZip(name)?.zip;}catch(e){zipError=String(e);}
   try{from=modUtils.getModAndFromInfo?.(name)?.from;}catch{}
   const base=source(id('mod',name),name,'sideload',{modName:name,version:mod?.version||boot.version,from:String(from??'unavailable'),nonImageDependencies:nonImage(boot)});sources.push(base);

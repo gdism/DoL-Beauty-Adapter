@@ -31,7 +31,7 @@ function validateState(s){
  return s;
 }
 /** Adapter contract: read/getBlob return detached values; commit uses one CAS transaction. */
-function indexedDBStore({indexedDB=globalThis.indexedDB,name='DoLBeautyAdapterWorkspace-v1'}={}){
+function indexedDBStore({indexedDB=globalThis.indexedDB,name='DoLBeautyManagerLibrary-v3'}={}){
  if(!indexedDB)throw Error('indexeddb-unavailable');text(name,'database-name');
  function run(mode,action,{signal}={}){return new Promise((resolve,reject)=>{
   try{abort(signal);}catch(e){reject(e);return;}
@@ -75,18 +75,28 @@ function create({store=indexedDBStore(),catalogs=[],deliveryRegistry,inspect,cod
  async function unpack(record){const files=[],rows=store.getBlobs?await store.getBlobs(record.manifest.map(a=>a.hash)):new Map(await Promise.all([...new Set(record.manifest.map(a=>a.hash))].map(async hash=>[hash,await store.getBlob(hash)])));for(const a of record.manifest){const raw=rows.get(a.hash);if(!(raw instanceof Uint8Array)||raw.length!==a.bytes||await E.hash(raw)!==a.hash)throw Error('workspace-asset-integrity:'+a.path);files.push([a.path,new Uint8Array(raw)]);}const tree=new E.Tree(files,record.dirs);if(await E.treeHash(tree)!==(record.treeHash||record.outputHash))throw Error('workspace-tree-integrity');return tree;}
  async function commit(base,state,blobs,signal){validateState(state);abort(signal);const envelope={revision:base.revision+1,state,hash:await E.hash(JSON.stringify(state))};abort(signal);await store.commit(base.revision,envelope,blobs,{signal});return envelope.revision;}
  const revision=(state,key)=>{const row=state.revisions.find(r=>r.id===key);if(!row)throw Error('source-revision-not-found');return row;};
- async function captureSource(input,{signal}={}){
+ async function captureSource(input,{signal,archive}={}){
   // Copy synchronously: caller buffers can change while hashing or reading IndexedDB.
   const tree=ownedTree(input.tree),metadata=json(input.metadata||{}),sourceId=input.id===undefined?id():text(input.id,'source-id');
   const name=text(input.name,'source-name'),kind=text(input.kind,'source-kind'),parentId=input.parentId===undefined?null:input.parentId;
   if(parentId!==null)text(parentId,'parent-id');const fingerprint=input.fingerprint===undefined?null:text(input.fingerprint,'fingerprint');
   abort(signal);const base=await read(),packed=await pack(tree);if(!packed.manifest.length&&input.container!==true)throw Error('empty-source');if(packed.manifest.length&&input.container===true)throw Error('container-has-assets');
+  async function attach(revision){
+   if(!archive)return false;
+   const lib=base.state.library??={packages:[],trash:[],bindings:[],migrated:[]};
+   if(lib.packages.some(p=>p.revision===revision))return false;
+   const hash=await E.hash(archive);
+   lib.packages.push({revision,hash,size:archive.length});packed.blobs.set(hash,archive);
+   return true;
+  }
   const existing=base.state.sources.find(s=>s.id===sourceId),previous=existing&&revision(base.state,existing.currentRevision);
   if(existing&&existing.name===name&&existing.kind===kind&&existing.parentId===parentId&&!!existing.container===(input.container===true)&&previous.fingerprint===fingerprint&&previous.treeHash===packed.treeHash&&JSON.stringify(previous.dirs)===JSON.stringify(packed.dirs)&&JSON.stringify(previous.metadata)===JSON.stringify(metadata)){
-   await unpack(previous);abort(signal);if((await read()).revision!==base.revision)throw Error('workspace-conflict');return copy({source:existing,revision:previous});
+   await unpack(previous);abort(signal);if((await read()).revision!==base.revision)throw Error('workspace-conflict');if(await attach(previous.id))await commit(base,base.state,packed.blobs,signal);
+   return copy({source:existing,revision:previous});
   }
+  if(base.state.library?.trash.some(t=>t.key==='s:'+sourceId))throw Error('原件已在误删备份中，请先恢复');
   const source={id:sourceId,name,kind,parentId,container:input.container===true,currentRevision:id()},row={id:source.currentRevision,sourceId,manifest:packed.manifest,dirs:packed.dirs,treeHash:packed.treeHash,metadata,fingerprint};
-  const state=base.state,at=state.sources.findIndex(s=>s.id===sourceId);if(at<0)state.sources.push(source);else state.sources[at]=source;state.revisions.push(row);
+  const state=base.state,at=state.sources.findIndex(s=>s.id===sourceId);if(at<0)state.sources.push(source);else state.sources[at]=source;state.revisions.push(row);await attach(row.id);
   await commit(base,state,packed.blobs,signal);return copy({source,revision:row});
  }
  async function list(){const {revision:version,state}=await read();return copy({revision:version,sources:state.sources.map(s=>({...s,revision:revisionFor(s)})),results:state.results.map(r=>view(r,state))});function revisionFor(s){return revision(state,s.currentRevision);}}
@@ -104,7 +114,47 @@ function create({store=indexedDBStore(),catalogs=[],deliveryRegistry,inspect,cod
  }
  async function readResult(resultId,{upstreamFingerprint}={}){const {state}=await read(),result=state.results.find(r=>r.id===resultId);if(!result)throw Error('result-not-found');return {result:copy(view(result,state,upstreamFingerprint)),tree:await unpack(result)};}
  async function restoreBackup(resultId){const {state}=await read(),result=state.results.find(r=>r.id===resultId);if(!result)throw Error('result-not-found');return unpack(revision(state,result.sourceRevision));}
- return {captureSource,list,readSource,prepareResult,readResult,restoreBackup};
+ // Library records and immutable package blobs share the workspace CAS transaction.
+ async function library(){const {state,revision}=await read();return {revision,data:state.library||{packages:[],trash:[],bindings:[],migrated:[]}};}
+ async function update({revision,data},blobs=new Map()){
+  const base=await read();if(base.revision!==revision)throw Error('工作区已变化，请刷新');
+  base.state.library=json(data);return commit(base,base.state,blobs);
+ }
+ async function blob(hash){const bytes=await store.getBlob(hash);if(!(bytes instanceof Uint8Array)||await E.hash(bytes)!==hash)throw Error('原包校验失败');return bytes;}
+ async function migrate(){
+  const notes=[];
+  const existing=globalThis.indexedDB.databases?await indexedDB.databases():null;
+  for(const name of ['DoLBeautyAdapterWorkspace-v1','DoLBeautyWorkspace-v1']){
+   const base=await read(),lib=base.state.library||(await library()).data;
+   if(lib.migrated.includes(name)||existing&&!existing.some(d=>d.name===name))continue;
+   try{
+    const old=indexedDBStore({name}),env=await old.read();if(!env)continue;
+    if(await E.hash(JSON.stringify(env.state))!==env.hash)throw Error('旧库摘要不符');
+    const state=validateState(copy(env.state)),blobs=new Map();
+    for(const row of [...state.revisions,...state.results]){
+     const bytes=await old.getBlobs(row.manifest.map(a=>a.hash));
+     for(const a of row.manifest){
+      const b=bytes.get(a.hash);
+      if(!(b instanceof Uint8Array)||b.length!==a.bytes||await E.hash(b)!==a.hash)throw Error('旧素材损坏 '+a.path);
+      blobs.set(a.hash,b);
+     }
+     const tree=new E.Tree(row.manifest.map(a=>[a.path,bytes.get(a.hash)]),row.dirs);
+     if(await E.treeHash(tree)!==(row.treeHash||row.outputHash))throw Error('旧记录内容不符');
+    }
+    const ids=new Map();
+    for(const key of ['sources','revisions','results'])for(const row of state[key])
+     ids.set(row.id,base.state[key].some(x=>x.id===row.id)?id():row.id);
+    for(const key of ['sources','revisions','results'])for(const row of state[key]){
+     for(const k of ['id','parentId','sourceId','currentRevision','sourceRevision'])if(row[k])row[k]=ids.get(row[k]);
+     base.state[key].push(row);
+    }
+    lib.migrated.push(name);base.state.library=lib;await commit(base,base.state,blobs);
+    notes.push(name+' 已迁入 '+state.sources.length+' 个来源、'+state.results.length+' 份结果');
+   }catch(e){notes.push(name+' 未迁入：'+e.message);}
+  }
+  return notes;
+ }
+ return {library,update,blob,migrate,captureSource,list,readSource,prepareResult,readResult,restoreBackup};
 }
 return {create,indexedDBStore};
 });

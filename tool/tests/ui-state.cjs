@@ -79,7 +79,7 @@ assert.match(P.versionLabel({revision:{manifest:['a.png','b.png']}}).text,/约 0
  assert(content.contains(state.panel)&&body.children.some(e=>e.id==='dbm-tip'));
  const middle=state.repair.parentElement;
  assert.deepEqual(middle.children.slice(1).map(e=>e===state.choices?'choices':e===state.priorityBox?'priority':e===state.export.parentElement?state.export.textContent:e.textContent),
-  ['手动扫描已加载模组','适配左侧已勾选项','应用右侧已勾选项','撤回本次应用','priority','将已勾选项导出为','choices','取消当前操作']);
+  ['启用已勾选项','禁用已勾选项','手动扫描已加载模组','适配左侧已勾选项','撤回本次应用','priority','将已勾选项导出为','删除已勾选项','choices','取消当前操作']);
  assert(!state.left.section.all().some(e=>e.type==='file'||e.dataset.operation==='scan'));
  assert.equal(state.left.section.parentElement.children[1].all().filter(e=>e.type==='file').length,2);
  window.DBMUI.open(api);assert(overlay.classList.has('hidden'));assert(!content.contains(state.panel));count++;

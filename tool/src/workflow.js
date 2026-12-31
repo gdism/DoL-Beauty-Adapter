@@ -68,7 +68,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
   return {catalogId,files,catalogHash:await E.hash(JSON.stringify(chain.catalog)),status,candidates,components:report.components,uncovered:report.uncovered,issues,hostVersionInferred:false,scope:'catalogued components; package and current host versions are not source evidence'};
  }
  async function identify(sourceId,{catalogId,signal}={}){abort(signal);const {tree}=await workspace.readSource(sourceId),result=await identifyTree(tree,catalogId);abort(signal);return result;}
- async function captureInventory(inventory,{signal,onProgress=()=>{},fingerprint,verifyFingerprint=false}={}){
+ async function captureInventory(inventory,{signal,onProgress=()=>{},fingerprint,verifyFingerprint=false,archive}={}){
   const pending=new Map(),prepared=[],failures=[],captured=[];let total=0,done=0;
   for(const source of inventory){if(!source?.sourceId||pending.has(source.sourceId))throw Error('duplicate-or-missing-source-id');pending.set(source.sourceId,source);}
   // Resolve real parent IDs before reading or publishing anything; never infer hierarchy from names.
@@ -91,7 +91,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
   abort(signal);if(verifyFingerprint&&getFingerprint&&fingerprint!==await getFingerprint())throw Error('upstream-changed-during-read');
   // Parent-first publication. Each source is atomic; a batch receipt explicitly lists failures.
   while(prepared.length){const index=prepared.findIndex(s=>s.parentId===null||captured.some(c=>c.source.id===s.parentId));if(index<0){for(const s of prepared)failures.push({sourceId:s.id,name:s.name,issues:[{code:'parent-not-captured'}]});break;}
-   const [source]=prepared.splice(index,1);abort(signal);try{captured.push(await workspace.captureSource(source,{signal}));}catch(e){abort(signal);failures.push({sourceId:source.id,name:source.name,issues:[{code:'source-not-saved',reason:String(e)}]});}
+   const [source]=prepared.splice(index,1);abort(signal);try{captured.push(await workspace.captureSource(source,{signal,archive}));}catch(e){abort(signal);failures.push({sourceId:source.id,name:source.name,issues:[{code:'source-not-saved',reason:String(e)}]});}
   }
   return {status:failures.length?(captured.length?'partial':'blocked'):'captured',captured:captured.map(c=>({sourceId:c.source.id,revisionId:c.revision.id,container:c.source.container,files:c.revision.manifest.length})),failures,totalBytes:total};
  }
@@ -102,6 +102,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
   const accepted=[],parents=new Set();
   for(const source of inventory){
    abort(options.signal);
+   if(options.skipNames?.has(source.modName))continue;
    if(![...source.assets.keys()].some(path=>/^img\/.+\.(png|gif|jpe?g|webp)$/i.test(path)))continue;
    if(S.scripted(source.nonImageDependencies)){
     if(/^(?:DoLBeautyAdapterExport|DBAExport)-/.test(source.modName)&&recognizeImageExport){
@@ -136,7 +137,7 @@ function create({workspace,features,catalogs=[],deliveryRegistry,inspect,Zip,get
     const source=inventory[0],allowed=new Set(proof.wrapperPaths);source.nonImageDependencies=(source.nonImageDependencies||[]).filter(d=>!(['scriptFileList','scriptFileList_inject_early'].includes(d.field)&&allowed.has(d.path)));source.recognizedImageExport=clean(proof);
    }
   }
-  return captureInventory(inventory,options);
+  return captureInventory(inventory,{...options,archive:new Uint8Array(bytes)});
  }
  async function prepareSelected({sourceIds,catalogId,to,from},{signal,onProgress}={}){
   if(!Array.isArray(sourceIds)||!sourceIds.length||new Set(sourceIds).size!==sourceIds.length)throw Error('unique-source-selection-required');if(!chains.has(catalogId))throw Error('catalog-not-registered');if(to===undefined)to=await getTargetVersion?.();if(!chains.get(catalogId).catalog.versions.includes(to))throw Error('unknown-target-version');

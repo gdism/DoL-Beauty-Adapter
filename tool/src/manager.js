@@ -1,15 +1,16 @@
 /* DoL Beauty Manager: runtime prototype. Support is defined by tested profiles. */
 (() => {
 'use strict';
-if (window.DoLBeautyAdapter) return;
-const OWNER='DoLBeautyAdapter', TYPE='DoLBeautyAdapter/managed', VERSION='0.2.4';
-const api=window.DoLBeautyAdapter={version:VERSION,status:'starting',events:[],openCount:0};
+if (window.DoLBeautyManager) return;
+if(window.DoLBeautyAdapter){console.error('请禁用旧版 DoLBeautyAdapter 后重载');return;}
+const OWNER='DoLBeautyManager', TYPE='DoLBeautyManager/managed', VERSION='0.3.0';
+const api=window.DoLBeautyManager=window.DoLBeautyAdapter={version:VERSION,status:'starting',events:[],openCount:0};
 const record=(event,data={})=>api.events.push({time:new Date().toISOString(),event,...data});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const safePath=p=>{if(typeof p!=='string'||!p||p.includes('\\')||p.startsWith('/')||p.includes(':')||p.split('/').some(x=>!x||x==='.'||x==='..'))throw Error('不安全或歧义路径：'+p);return p;};
 const bytesURL=(bytes,mime='image/png')=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return 'data:'+mime+';base64,'+btoa(s);};
 const mime=b=>b[0]===71?'image/gif':b[0]===255?'image/jpeg':b[0]===82?'image/webp':b[0]===66?'image/bmp':b[0]===60?'image/svg+xml':'image/png';
-const db=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('DoLBeautyAdapter-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('数据库升级被其他页面阻止'));});
+const db=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('DoLBeautyManagerSession-v3',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('数据库升级被其他页面阻止'));});
 async function store(mode,value,key='committed'){const d=await db();try{return await new Promise((resolve,reject)=>{const t=d.transaction('state',mode==='get'?'readonly':'readwrite'),s=t.objectStore('state');const r=mode==='get'?s.get(key):mode==='clear'?s.delete(key):s.put(value,key);let result;r.onsuccess=()=>result=r.result;t.oncomplete=()=>resolve(result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('存储事务取消'));});}finally{d.close();}}
 let backend,bsa,own,before=null,committed=null,busy=false;
 const upstream=()=>bsa.getTypeOrder().filter(t=>t.modRef.name!==OWNER);
@@ -44,7 +45,7 @@ async function applyInternal(input,metadata=null,{signal,expectedFingerprint,gua
  const old={entries:[...own.imgListRef.entries()],order:[...(bsa.typeOrderUsed||[])],before,committed};
  if(!before)before=(bsa.typeOrderUsed||[]).filter(t=>t!==own).map(t=>t.type);
  const previousSelection=old.committed?{metadata:old.committed.metadata,fingerprint:old.committed.fingerprint,outputHash:old.committed.outputHash,assets:old.committed.assets}:null;
- const state={schema:1,metadata,fingerprint:fp,outputHash,before,assets:items.map(({path,bytes,hash})=>({path,bytes,hash})),...(metadata?.kind==='workspace-results'?{previousSelection}:{})};
+ const state={schema:1,metadata,fingerprint:fp,outputHash,before,assets:items.map(({path,bytes,hash})=>({path,bytes,hash})),...(['workspace-results','library'].includes(metadata?.kind)?{previousSelection}:{})};
  try{checkCancelled(signal);install(items);await refresh([...new Set([...old.entries.map(x=>x[0]),...items.map(x=>x.path)])]);checkCancelled(signal);if(expectedFingerprint!==undefined&&await fingerprint()!==expectedFingerprint)throw Error('应用期间上游组合已变化');if(guard)await guard();if(metadata?.kind==='workspace-results'){await verifyWorkspaceDelivery(items,{signal});if(guard)await guard();if(expectedFingerprint!==undefined&&await fingerprint()!==expectedFingerprint)throw Error('图片验证期间上游组合已变化');}checkCancelled(signal);committed=state;}catch(e){own.imgListRef.clear();for(const [k,v]of old.entries)own.imgListRef.set(k,v);bsa.typeOrderUsed=old.order;before=old.before;committed=old.committed;await refresh([...new Set([...old.entries.map(x=>x[0]),...items.map(x=>x.path)])]);throw e;}
  let persisted=true;try{await store('put',state);}catch(e){persisted=false;record('storage-failed',{error:String(e)});}
  api.status=persisted?'applied-and-saved':'applied-session-only';record('apply',{outputHash,persisted,assets:items.length});return {status:api.status,outputHash,persisted};
@@ -69,10 +70,10 @@ api.clearCache=()=>exclusive(async()=>{
   });
   api.importedSources=[];
  }finally{d.close();}
- await DBMWorkspace.indexedDBStore().clear();
+ decodedDeliveryAssets.clear();
 });
 async function restoreWorkspacePrevious(options={}){return exclusive(async()=>{
- if(committed?.metadata?.kind!=='workspace-results')throw Error('当前没有可回退的工作区应用');
+ if(!['workspace-results','library'].includes(committed?.metadata?.kind))throw Error('当前没有可回退的工作区应用');
  if(await fingerprint()!==committed.fingerprint)throw Error('上游组合已变化，无法安全恢复旧组合');
  const previous=committed.previousSelection;if(!previous)return {status:await undoInternal(options)};
  const items=await prepare(previous.assets,options);await verifyStoredSelection(previous,items);
@@ -91,7 +92,7 @@ async function exportMod(state,{signal,onProgress,guard,stem}={}){
  const bytes=await DBMArchive.generate(entries,{Zip:DBMZip,workerSource:DBMConfig.zipWorkerSource,signal,onProgress});checkCancelled(signal);if(await fingerprint()!==state.fingerprint)throw Error('导出期间上游组合已变化，请重新检查');if(guard)await guard();record('export',{bytes:bytes.length,assets:paths.length});return bytes;
 }
 api.exportZip=options=>exclusive(()=>exportMod(committed,options));
-api.inspect=()=>({status:api.status,backend:backend.kind,managedPaths:[...own.imgListRef.keys()],using:bsa.getUsingTypeOrder(),before,outputHash:committed?.outputHash,workspaceManaged:committed?.metadata?.kind==='workspace-results',events:api.events});
+api.inspect=()=>({status:api.status,backend:backend.kind,managedPaths:[...own.imgListRef.keys()],using:bsa.getUsingTypeOrder(),before,outputHash:committed?.outputHash,workspaceManaged:['workspace-results','library'].includes(committed?.metadata?.kind),events:api.events});
 api.savedSelection=()=>committed?.metadata?.selection;
 api.saveImports=async sources=>{const data=sources.map(s=>({...s,assets:[...s.assets.values()].map(({read,runtimeRead,...a})=>a)}));await store('put',data,'imports');};
 api.clearImports=()=>store('clear',null,'imports');
@@ -116,6 +117,10 @@ async function verifyWorkspaceDelivery(items,{signal}={}){
 async function verifyStoredSelection(state,items){
  for(let i=0;i<items.length;i++)if(items[i].hash!==state.assets[i].hash)throw Error('保存结果哈希不匹配');
  if(await sha(JSON.stringify(items.map(x=>[x.path,x.hash]).sort()))!==state.outputHash)throw Error('保存组合摘要不匹配');
+ if(state.metadata?.kind==='library'){
+  const {data}=await api.workspace().library();
+  if(state.metadata.keys.some(k=>data.trash.some(t=>t.key===k)))throw Error('组合中有已删除的项目');
+ }
  if(state.metadata?.kind==='workspace-results'){
   const ids=state.metadata.selection?.map(r=>r.id),review=await workspaceResults().inspect(ids,state.metadata.composition||{});
   if(review.status!=='allowed'||review.outputHash!==state.outputHash||review.context.fingerprint!==state.fingerprint)throw Error('保存的组合与当前交付清单不一致，请重新检查并应用');
@@ -198,7 +203,7 @@ api.applyWorkspaceResults=(ids,options)=>workspaceResults().applySelected(ids,op
 api.exportWorkspaceResults=(ids,options)=>workspaceResults().exportSelected(ids,options);
 api.undoWorkspaceResults=options=>workspaceResults().restorePrevious(options);
 function guarded(fn){
- return (...args)=>{try{return fn(...args);}catch(err){console.error('[DoLBeautyAdapter]',err);}};
+ return (...args)=>{try{return fn(...args);}catch(err){console.error('[DoLBeautyManager]',err);}};
 }
 const panel=guarded(()=>{api.openCount++;DBMUI.open(api);});
 let scheduled=false,observed,observer;
@@ -222,7 +227,7 @@ const mount=guarded(()=>{
   if(e.parentElement===parent&&!keep)keep=e;else e.remove();
  }
  if(!keep){
-  keep=document.createElement('button');keep.type='button';keep.textContent='美化适配器';
+  keep=document.createElement('button');keep.type='button';keep.textContent='美化适配管理器';
   keep.dataset.dolBeautyOwner=OWNER;keep.id='dol-beauty-entry';
   keep.style.cssText='display:block;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0;grid-column:1/-1;flex-basis:100%;order:999';
  }
@@ -231,6 +236,8 @@ const mount=guarded(()=>{
 });
 api.mount=mount;api.open=panel;
 async function init(){
+ api.library=DBMLibrary.create(api,()=>committed,options=>workspaceResults().plan(options.ids,options));
+ try{api.migration=await api.workspace().migrate();}catch(e){api.migration=[String(e)];record('migration-error',{error:String(e)});}
  backend=DBMHost.create(OWNER,TYPE);bsa=backend.state;own=backend.own;
  api.hostContext=()=>({modUtils,bsa:window.addonBeautySelectorAddon,hook:backend.hook,backendState:bsa,managedOwner:OWNER});
  api.readUpstream=async path=>{
@@ -240,7 +247,7 @@ async function init(){
   if(hook){for(const h of hook.sideHooker||[]){try{const b=h.hookName==='BeautySelectorAddonImageSideHook'?await fromBSA():DBMSources.fromURL(await h.imageGetter(path));if(b)return b;}catch{}}}else return fromBSA();
  };
  api.isManaged=()=>!!committed;
- api.storageInfo=async()=>({database:'DoLBeautyAdapter-v1',committedAssets:committed?.assets.length||0,committedBytes:committed?.assets.reduce((n,a)=>n+a.bytes.length,0)||0,originEstimate:await navigator.storage?.estimate?.()});
+ api.storageInfo=async()=>({database:'DoLBeautyManagerSession-v3',committedAssets:committed?.assets.length||0,committedBytes:committed?.assets.reduce((n,a)=>n+a.bytes.length,0)||0,originEstimate:await navigator.storage?.estimate?.()});
  bsa.typeOrderUsed=(bsa.typeOrderUsed||[]).filter(t=>t!==own);api.status='ready';
  try{const saved=await store('get');if(saved){
   if(saved.schema!==1||saved.fingerprint!==await fingerprint()){api.status='saved-result-stale';record('restore-refused',{reason:'fingerprint-or-schema'});}
@@ -255,5 +262,5 @@ async function init(){
  record('ready');return api.inspect();
 }
 api.ready=new Promise((resolve,reject)=>{let attempts=0;const run=()=>{if(window.SugarCube?.Story&&document.querySelector('#passages')){init().then(resolve,e=>{api.status='failed';record('init-failed',{error:String(e)});reject(e);});}else if(++attempts<2400)setTimeout(run,50);else reject(Error('宿主初始化超时'));};run();});
-api.ready.catch(e=>console.error('[DoLBeautyAdapter]',e));
+api.ready.catch(e=>console.error('[DoLBeautyManager]',e));
 })();

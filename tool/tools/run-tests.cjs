@@ -1,7 +1,7 @@
 'use strict';
 const {spawnSync}=require('node:child_process');
 const all=[
-  'recipes.cjs',
+  'recipes.cjs','library.cjs',
   'compact.cjs',
   "fringe-choice-domain.cjs",
   "fringe-path-family.cjs",
@@ -106,7 +106,7 @@ const all=[
   "state-snapshot.cjs",
   "native-filter-data-verifier.cjs"
 ];
-const core=['recipes','rule-groups','version-chain','padding-chain','workspace','delivery-plan','ui-state'].map(n=>n+'.cjs');
+const core=['library','recipes','rule-groups','version-chain','padding-chain','workspace','delivery-plan','ui-state'].map(n=>n+'.cjs');
 const suite=process.argv.includes('--core')?core:all;
 require('node:fs').mkdirSync(require('node:path').join(__dirname,'../reports'),{recursive:true});
 const start=Date.now();
